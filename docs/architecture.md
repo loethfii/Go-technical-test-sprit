@@ -2,34 +2,43 @@
 
 ## Startup
 
-1. main.go mencoba memuat `.env`; bila tidak ada, memakai environment sistem.
-2. InitDB membuka koneksi pgx, membungkusnya dengan driver SQL Ent, lalu melakukan ping dengan timeout 5 detik. Kegagalan menghentikan proses.
-3. InitRedis membuat client Redis dan melakukan ping dengan timeout 5 detik. Kegagalan dicatat sebagai peringatan; startup berlanjut.
-4. Fiber dibuat dengan middleware CORS default. SetupRoutes dipanggil, tetapi belum mendaftarkan endpoint.
-5. Server mendengarkan APP_PORT (default 3000). Jika Listen gagal, error dicatat lalu main selesai.
-6. Saat main selesai normal, defer menutup client Redis dan database. Belum ada graceful shutdown berbasis sinyal.
+1. main.go mencoba memuat .env, lalu memvalidasi konfigurasi JWT. Secret tidak valid menghentikan startup.
+2. InitDB membuka pgx, membungkusnya dengan driver SQL dan client Ent hasil generate, lalu ping dengan timeout 5 detik. Kegagalan menghentikan proses.
+3. InitRedis membuat client Redis dan ping dengan timeout 5 detik; kegagalan dicatat sebagai peringatan dan startup berlanjut.
+4. Fiber dibuat dengan error handler JSON konsisten, batas body 1 MiB, recovery middleware dan CORS default.
+5. SetupRoutes merakit repository/service/handler, register/login publik dan semua resource terlindungi di /api/v1.
+6. Server mendengarkan APP_PORT (default 3000). Jika Listen gagal, error dicatat lalu main selesai. Defer menutup koneksi ketika main selesai normal; belum ada graceful shutdown sinyal.
 
 ## Struktur dan tanggung jawab
 
 | Lokasi | Tanggung jawab |
 | --- | --- |
-| main.go | Wiring dan startup |
-| database/ | Konfigurasi koneksi PostgreSQL dan Redis |
-| routes/ | Registrasi endpoint, saat ini kosong |
-| middlewares/ | Middleware aplikasi, placeholder |
-| handlers/ | Transport HTTP dan validasi, placeholder |
-| dto/ | Request/response, placeholder |
-| services/ | Aturan bisnis, placeholder |
-| repositories/ | Akses data, placeholder |
-| ent/ | Hanya generate.go; schema dan subfolder akan dibuat saat diperlukan |
-| docs/ | Dokumentasi dan catatan perubahan |
+| main.go | Startup dan konfigurasi HTTP |
+| database/ | Koneksi PostgreSQL/Redis, tanpa auto-migration |
+| routes/ | Wiring resource dan prefix /api/v1 |
+| middlewares/ | Bearer JWT dan pemuatan akun aktif |
+| handlers/ | JSON decode strict, UUID/pagination, response dan pemetaan error |
+| dto/ | Input bertipe dengan pembeda omitted/null/value pada PATCH, validasi dasar, principal/error |
+| services/ | Auth, role/policy resource, validasi ownership dan relasi |
+| repositories/ | Callback Ent bertipe per entity, predicate owner/deleted, query referensi, audit dan soft delete |
+| cmd/create-admin/ | Bootstrap admin eksplisit dari environment/.env |
+| ent/schema/ | Enam schema, BaseMixin dan test kontrak |
+| ent/ | Entity/client/query builder hasil generator; tidak diedit manual |
+| ent/migrate/migrations/ | SQL awal dan checksum Atlas |
+| tests/ | Integration test opt-in dengan PostgreSQL sementara |
+| postman/ | Collection v2.1 dan environment lokal tanpa secret nyata |
+| docs/ | Kontrak, keputusan, panduan operasional dan changelog |
 | scripts/ | Pemeriksaan dokumentasi |
 
-Semua subfolder lama di ent sudah dihapus. Folder services/whatsapp_logic_layer masih berupa placeholder tanpa implementasi.
+Folder services/whatsapp_logic_layer adalah placeholder lama tanpa implementasi dan tidak terkait fitur booking.
 
-## Pola fitur mendatang
+## Request dan batas transaksi
 
-HTTP → routes → middleware bila perlu → handler → service → repository → Ent/PostgreSQL.
-Service dapat memakai Redis bila kebutuhan fitur sudah jelas. Pola ini adalah panduan penempatan kode; belum ada alur bisnis yang diimplementasikan.
+HTTP → middleware autentikasi → handler → service policy/validasi → repository → Ent/PostgreSQL.
+Middleware memvalidasi JWT lalu membaca akun aktif, sehingga perubahan role berlaku pada request berikutnya.
+Repository menambahkan predicate owner pada query dan mutasi; service mencegah perubahan owner oleh USER.
+Handler CRUD bersama memakai generic Go; setiap repository tetap memakai builder Ent yang bertipe konkret.
 
-Lihat [data](data.md) dan [API](api.md) untuk keadaan aktual penyimpanan dan kontrak.
+Operasi CRUD satu row belum dikoordinasikan dengan penulisan history/notifikasi dalam satu transaksi. Histories dan notifications tersedia sebagai CRUD admin tersendiri.
+Worker, recurring expansion dan state machine tidak diimplementasikan pada tahap ini. Constraint anti-overlap tetap dijaga PostgreSQL, bukan hanya validasi aplikasi.
+Lihat [ADR](decisions/0001-crud-foundation.md), [API](api.md), [auth](authentication.md), dan [data](data.md).

@@ -1,6 +1,10 @@
 # Keputusan teknis (ADR)
 
-Belum ada ADR yang ditetapkan. Buat ADR ketika keputusan penting memiliki beberapa alternatif
+ADR yang tersedia:
+
+- [0001 — Fondasi CRUD](0001-crud-foundation.md)
+
+ Buat ADR ketika keputusan penting memiliki beberapa alternatif
 atau akan sulit dibalik, bukan untuk setiap perubahan kecil.
 
 Gunakan nama NNNN-judul-singkat.md dan struktur berikut:

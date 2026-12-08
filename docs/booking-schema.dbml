@@ -1,0 +1,259 @@
+// Paste seluruh isi file ini ke editor dbdiagram.io.
+// Desain PostgreSQL berdasarkan Technical Test - Backend Developer.
+// Asumsi: autentikasi lokal; role USER/ADMIN; check-in menandai ruangan dipakai.
+// Setiap occurrence recurring dimaterialisasi menjadi satu baris bookings.
+// Riwayat bersifat append-only. Soft delete bukan pengganti cancel booking.
+
+Project meeting_room_booking {
+  database_type: 'PostgreSQL'
+  Note: '''
+  Sistem pemesanan ruang rapat.
+  Kolom audit ada di semua tabel sesuai permintaan.
+  uuid_generate_v4() membutuhkan extension PostgreSQL uuid-ossp.
+  DEFAULT now() pada updated_at hanya berlaku saat INSERT;
+  aplikasi atau trigger harus memperbaruinya pada UPDATE.
+  created_by dan updated_by adalah identitas audit berupa string, bukan FK.
+  '''
+}
+
+Enum user_role {
+  USER
+  ADMIN
+}
+
+Enum booking_status {
+  CONFIRMED
+  CHECKED_IN
+  COMPLETED
+  CANCELLED
+  RELEASED
+}
+
+Enum booking_event_type {
+  CREATED
+  UPDATED
+  CANCELLED
+  CHECKED_IN
+  COMPLETED
+  AUTO_RELEASED
+}
+
+Enum notification_type {
+  BOOKING_CREATED
+  BOOKING_UPDATED
+  BOOKING_CANCELLED
+  BOOKING_REMINDER
+  BOOKING_RELEASED
+}
+
+Enum notification_status {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+  CANCELLED
+}
+
+Table users {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  full_name varchar(150) [not null]
+  email varchar(254) [not null, unique, note: 'Simpan lowercase. Email tetap unik setelah soft delete.']
+  password_hash varchar(255) [not null, note: 'Hash password; bukan plaintext.']
+  role user_role [not null, default: 'USER']
+
+  Note: 'User hanya mengelola booking miliknya. Admin dapat mengelola semua booking dan ruangan; otorisasi diperiksa di aplikasi.'
+}
+
+Table rooms {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  code varchar(50) [not null, unique]
+  name varchar(150) [not null]
+  location varchar(255) [not null]
+  capacity integer [not null]
+  description text [null]
+
+  checks {
+    `capacity > 0` [name: 'rooms_positive_capacity']
+  }
+
+  Note: 'Ketersediaan dihitung dari interval booking; tidak disimpan sebagai is_available. is_active=false menutup ruangan untuk pemesanan baru. Booking mendatang harus ditangani saat ruangan dinonaktifkan.'
+}
+
+Table booking_series {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  room_id uuid [not null]
+  user_id uuid [not null]
+  title varchar(200) [not null]
+  description text [null]
+  timezone varchar(100) [not null, default: 'Asia/Jakarta', note: 'Nama zona IANA untuk menghitung jam lokal pengulangan.']
+  starts_at timestamptz [not null, note: 'Awal occurrence pertama / DTSTART.']
+  duration_minutes integer [not null]
+  recurrence_rule text [not null, note: 'RRULE, contoh FREQ=WEEKLY;BYDAY=MO,WE;COUNT=8. Wajib dibatasi COUNT atau UNTIL.']
+
+  checks {
+    `duration_minutes > 0` [name: 'series_positive_duration']
+  }
+
+  indexes {
+    user_id
+    room_id
+  }
+
+  Note: '''
+  Template pengulangan, bukan pemblokir jadwal. Semua occurrence dibuat di bookings.
+  Asumsi awal: seri terbatas dan semua occurrence dibuat atomik; satu konflik menolak seluruh seri.
+  Edit satu occurrence hanya mengubah bookings; template tetap menjadi pola asal.
+  room_id, user_id, title dan description di sini adalah default untuk occurrence.
+  Membatalkan seri harus membatalkan occurrence mendatang dan notifikasinya secara transaksional.
+  '''
+}
+
+Table bookings {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  room_id uuid [not null]
+  user_id uuid [not null, note: 'Pemilik booking.']
+  series_id uuid [null, note: 'NULL untuk booking satu kali.']
+  original_starts_at timestamptz [null, note: 'Slot asal occurrence recurring; tetap sama ketika jadwalnya diedit.']
+  title varchar(200) [not null]
+  description text [null]
+  starts_at timestamptz [not null]
+  ends_at timestamptz [not null]
+  status booking_status [not null, default: 'CONFIRMED']
+  check_in_deadline_at timestamptz [not null, note: 'Batas check-in; disimpan per booking agar kebijakan dapat berubah.']
+  checked_in_at timestamptz [null]
+  cancelled_at timestamptz [null]
+  cancellation_reason text [null]
+  released_at timestamptz [null, note: 'Terisi saat auto-release karena tidak check-in.']
+
+  checks {
+    `ends_at > starts_at` [name: 'bookings_valid_interval']
+    `check_in_deadline_at >= starts_at AND check_in_deadline_at < ends_at` [name: 'bookings_valid_check_in_deadline']
+    `(series_id IS NULL AND original_starts_at IS NULL) OR (series_id IS NOT NULL AND original_starts_at IS NOT NULL)` [name: 'bookings_valid_occurrence']
+  }
+
+  indexes {
+    (room_id, starts_at)
+    (user_id, starts_at)
+    (status, check_in_deadline_at)
+    (series_id, original_starts_at) [unique, name: 'bookings_unique_occurrence']
+  }
+
+  Note: '''
+  Sumber kebenaran jadwal aktual, baik booking tunggal maupun recurring.
+  Interval menggunakan [starts_at, ends_at): jadwal yang bersambung tidak bentrok.
+  WAJIB saat implementasi: exclusion constraint PostgreSQL pada room_id dan
+  tstzrange(starts_at, ends_at, '[)') untuk status CONFIRMED dan CHECKED_IN.
+  Gunakan GiST + btree_gist; constraint khusus ini tidak terwakili oleh Ref/index DBML.
+  Jangan memasukkan is_active/deleted_at ke pengecualian konflik: melepas slot wajib melalui status.
+  Worker mengubah CONFIRMED menjadi RELEASED setelah deadline jika belum check-in.
+  Check-in dan auto-release harus bersaing melalui update atomik atau row lock.
+  Booking CHECKED_IN menjadi COMPLETED setelah ends_at.
+  Batas check-in contoh min(starts_at + 15 menit, ends_at - 1 detik), dengan durasi minimal > 1 detik.
+  '''
+}
+
+Table booking_histories {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  booking_id uuid [not null]
+  actor_user_id uuid [null, note: 'NULL bila aksi dijalankan worker/SYSTEM.']
+  event_type booking_event_type [not null]
+  before_data jsonb [null, note: 'Snapshot sebelum perubahan; NULL untuk CREATED.']
+  after_data jsonb [not null, note: 'Snapshot setelah perubahan, termasuk jadwal dan status.']
+  reason text [null]
+
+  indexes {
+    (booking_id, created_at)
+  }
+
+  Note: 'Append-only meskipun kolom standar tetap disediakan. Tulis bersama perubahan booking dalam transaksi yang sama. Snapshot hanya memuat data booking yang relevan.'
+}
+
+Table notifications {
+  id uuid [pk, not null, default: `uuid_generate_v4()`]
+  deleted_at timestamptz [null]
+  created_at timestamptz [not null, default: `now()`]
+  updated_at timestamptz [not null, default: `now()`]
+  is_active bool [not null, default: true]
+  created_by varchar [not null, default: `'SYSTEM'::character varying`]
+  updated_by varchar [not null, default: `'SYSTEM'::character varying`]
+
+  booking_id uuid [not null]
+  booking_history_id uuid [not null, note: 'Event asal untuk membedakan setiap revisi booking.']
+  recipient_user_id uuid [not null]
+  type notification_type [not null]
+  channel varchar(20) [not null, default: 'EMAIL']
+  recipient_address varchar(254) [not null, note: 'Snapshot alamat email penerima.']
+  payload jsonb [not null, note: 'Data pesan / template, termasuk snapshot jadwal.']
+  status notification_status [not null, default: 'PENDING']
+  scheduled_at timestamptz [not null]
+  sent_at timestamptz [null]
+  attempts integer [not null, default: 0]
+  locked_until timestamptz [null, note: 'Lease worker agar PROCESSING yang macet dapat dicoba ulang.']
+  last_error text [null]
+  deduplication_key varchar(255) [not null, unique, note: 'Identitas event + penerima + jenis + jadwal reminder; dipakai juga sebagai idempotency key provider bila tersedia.']
+
+  checks {
+    `attempts >= 0` [name: 'notifications_nonnegative_attempts']
+  }
+
+  indexes {
+    (status, scheduled_at)
+    booking_id
+    booking_history_id
+    recipient_user_id
+  }
+
+  Note: '''
+  Antrean notifikasi persisten sekaligus catatan pengiriman; ditulis dalam transaksi booking.
+  Asumsi kanal awal EMAIL. Reminder dibuat sebelum starts_at sesuai kebijakan aplikasi.
+  Edit/cancel/release booking membatalkan reminder lama yang belum dikirim.
+  Worker memeriksa kembali relevansi event sebelum mengirim dan memakai lease untuk retry.
+  Unique deduplication_key mencegah duplikasi enqueue, bukan jaminan exactly-once pengiriman email.
+  '''
+}
+
+Ref: booking_series.room_id > rooms.id [delete: restrict]
+Ref: booking_series.user_id > users.id [delete: restrict]
+Ref: bookings.room_id > rooms.id [delete: restrict]
+Ref: bookings.user_id > users.id [delete: restrict]
+Ref: bookings.series_id > booking_series.id [delete: restrict]
+Ref: booking_histories.booking_id > bookings.id [delete: restrict]
+Ref: booking_histories.actor_user_id > users.id [delete: restrict]
+Ref: notifications.booking_id > bookings.id [delete: restrict]
+Ref: notifications.booking_history_id > booking_histories.id [delete: restrict]
+Ref: notifications.recipient_user_id > users.id [delete: restrict]

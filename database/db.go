@@ -9,13 +9,13 @@ import (
 	"time"
 
 	entsql "entgo.io/ent/dialect/sql"
+	"user-management-go/ent"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 )
 
-// Client is the Ent SQL driver. Wrap it with ent.NewClient(ent.Driver(Client))
-// after generating the first application schema.
-var Client *entsql.Driver
+// Client provides access to the generated meeting room booking entities.
+var Client *ent.Client
 
 func InitDB() {
 	host := os.Getenv("DB_HOST")
@@ -38,7 +38,7 @@ func InitDB() {
 	}
 
 	drv := entsql.OpenDB("postgres", db)
-	client := drv
+	client := ent.NewClient(ent.Driver(drv))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()

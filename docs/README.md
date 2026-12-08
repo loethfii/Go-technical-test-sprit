@@ -7,10 +7,14 @@ Dokumentasi menggambarkan kode saat ini. Aturan di [AGENTS.md](../AGENTS.md) mew
 | [Architecture](architecture.md) | Struktur folder, startup, tanggung jawab layer |
 | [Setup](setup.md) | Environment, menjalankan aplikasi, Docker, verifikasi |
 | [Data](data.md) | Ent, PostgreSQL, Redis, migrasi |
-| [API](api.md) | Endpoint dan kontrak HTTP |
+| [Meeting room booking](meeting-room-booking.md) | Model data, constraint, dan batas implementasi |
+| [DBML](booking-schema.dbml) | Desain tabel asli dari pengguna |
+| [API](api.md) | CRUD v1, request/response, pagination, dan matrix akses |
+| [Authentication](authentication.md) | JWT, password, scope owner, bootstrap admin |
+| [Postman](postman.md) | Import collection/environment dan urutan percobaan |
 | [Workflow](workflow.md) | Alur pengerjaan dan pemeriksaan dokumentasi |
 | [AI guide](ai-guide.md) | Instruksi lintas asisten dan batas penerapannya |
 | [Changelog](CHANGELOG.md) | Riwayat perubahan dan bukti verifikasi |
 | [Keputusan](decisions/README.md) | ADR dan template keputusan teknis |
 
-Saat ini belum ada logika bisnis. Tambahkan dokumen fitur ketika fitur pertama dibangun, lalu tautkan di sini.
+Model data, CRUD keenam tabel, register/login, dan authorization sudah tersedia. Logika booking lanjutan dan worker belum diimplementasikan.

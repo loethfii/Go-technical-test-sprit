@@ -18,7 +18,8 @@ Token lama belum dicabut ketika password berubah; masa berlaku token tetap berla
 
 ## Admin pertama
 
-Set ADMIN_NAME (opsional), ADMIN_EMAIL, ADMIN_PASSWORD di .env, lalu jalankan `make create-admin`.
+Stack make setup otomatis menyediakan admin@example.com / Admin123! dan user@example.com / User123! hanya pada database lokal Compose.
+Untuk workflow host/database eksternal, set ADMIN_NAME (opsional), ADMIN_EMAIL, ADMIN_PASSWORD di .env, lalu jalankan make create-admin.
 CLI tidak berjalan saat startup aplikasi dan tidak ada jalur HTTP untuk menjadikan register publik ADMIN.
 CLI tidak mengganti role/password akun yang sudah ada. Untuk pengguna lain setelah admin tersedia, gunakan CRUD users oleh ADMIN.
 

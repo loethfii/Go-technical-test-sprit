@@ -37,3 +37,10 @@ Thumbs.db
 # Ent temporary files (if any)
 # ent/schema/*.go are usually committed, but some generated may be ignored 
 # depending on team preference. Usually we commit 'ent/' folder in Ent.
+
+# Share only MCP connection profiles from editor/agent config folders.
+!.vscode/
+.vscode/*
+!.vscode/mcp.json
+__pycache__/
+*.pyc

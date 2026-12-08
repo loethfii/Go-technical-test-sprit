@@ -14,7 +14,7 @@ AI memakai berkas ini sebagai konteks sesi, bukan mempelajari proyek secara perm
 
 Claude memakai import agar isi aturan dimuat, bukan hanya tautan yang perlu diputuskan untuk dibaca.
 Antigravity saat ini mendukung AGENTS.md serta direktori rules .agents; direktori legacy .agent juga didukung.
-Workspace ini memakai adapter legacy karena .agents merupakan direktori terproteksi lingkungan; AGENTS.md di root tetap sumber utama.
+Rule always_on tetap memakai adapter legacy .agent/rules untuk kompatibilitas; profil koneksi MCP Antigravity disediakan terpisah di .agents/mcp_config.json. AGENTS.md di root tetap sumber utama.
 Jika memindahkan adapter ke .agents/rules nanti, hapus adapter legacy supaya tidak memuat dua salinan.
 
 ## Memastikan konteks terbaca
@@ -40,3 +40,9 @@ Lihat [workflow](workflow.md) untuk cara mengaktifkan enforcement pada pull requ
 - [Claude Code memory dan import](https://code.claude.com/docs/en/memory)
 - [GitHub Copilot repository instructions](https://docs.github.com/en/copilot/how-tos/copilot-on-github/customize-copilot/add-custom-instructions/add-repository-instructions)
 - [Antigravity rules](https://antigravity.google/docs/rules/)
+
+## Koneksi MCP dan prompt ping
+
+make setup menyalakan MCP lokal serta membuat profil client dan mendaftarkan Codex bila CLI tersedia. Lihat [panduan MCP](mcp.md) untuk batas konfigurasi dan reload sesi.
+AGENTS.md menetapkan prompt persis ping/ping! dijawab hanya dengan dua baris status PostgreSQL dan Redis, berdasarkan tools MCP lokal yang tersedia di sesi. Tools belum dimuat berarti gagal; jangan menyimpulkan berhasil dari terminal atau MCP database cloud.
+Konfigurasi server aktif tidak sama dengan knowledge model permanen. Pakai MCP untuk inspeksi schema/data, serta kode/docs untuk aturan bisnis.

@@ -41,7 +41,7 @@ ent-gen:
 
 # 	go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert ./ent/schema
 
-.PHONY: setup down logs local-status local-migration-status run create-admin migration-run migration-status docs-check docs-check-changes
+.PHONY: setup mcp-config mcp-ping down logs local-status local-migration-status run create-admin migration-run migration-status docs-check docs-check-changes
 
 docs-check:
 	python3 scripts/check_docs.py
@@ -67,6 +67,8 @@ create-admin:
 # One command for the complete local stack: database -> migrations -> seed -> API.
 setup:
 	docker compose up -d --build --wait
+	$(MAKE) mcp-config
+	$(MAKE) mcp-ping
 
 # Stop local services while preserving database/cache volumes.
 down:
@@ -83,3 +85,11 @@ local-migration-status:
 	@docker compose run --rm --no-deps migrate migrate status \
 		--dir file:///migrations \
 		--url 'postgres://$(or $(LOCAL_DB_USER),postgres):$(or $(LOCAL_DB_PASSWORD),postgres)@postgres:5432/$(or $(LOCAL_DB_NAME),meeting_room_booking)?sslmode=disable&search_path=public'
+
+# Register project-scoped MCP endpoints without overwriting other servers.
+mcp-config:
+	python3 scripts/configure_mcp.py --postgres-port "$(or $(LOCAL_MCP_POSTGRES_PORT),8081)" --redis-port "$(or $(LOCAL_MCP_REDIS_PORT),8082)" --register-codex
+
+# True MCP initialize/tool calls from a separate diagnostic client, not psql/redis-cli.
+mcp-ping:
+	@docker compose exec -T mcp-postgres ./mcp-ping

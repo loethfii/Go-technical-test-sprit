@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Untuk workflow host: Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache. Workflow make setup cukup memakai Docker/Compose dan Make.
+Untuk workflow host: Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache. Workflow make setup memakai Docker/Compose, Make, dan Python 3.11+ untuk konfigurasi client MCP.
 Docker dan Docker Compose diperlukan untuk menjalankan container. Python 3 diperlukan untuk pemeriksaan dokumentasi.
 Atlas CLI dan Docker diperlukan untuk workflow pembuatan migrasi yang tersedia di Makefile.
 
@@ -30,6 +30,7 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 | ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD | Hanya dipakai CLI make create-admin; tidak dipakai startup aplikasi |
 | LOCAL_APP_PORT, LOCAL_DB_PORT, LOCAL_REDIS_PORT | Port host Compose; default 3000/5433/6380 |
 | LOCAL_DB_USER, LOCAL_DB_PASSWORD, LOCAL_DB_NAME | Database Compose; default postgres/postgres/meeting_room_booking |
+| LOCAL_MCP_POSTGRES_PORT, LOCAL_MCP_REDIS_PORT | Port MCP localhost; default 8081/8082 |
 | DB_HOST, DB_PORT | Host dan port PostgreSQL; wajib diisi |
 | DB_USER, DB_PASSWORD, DB_NAME | Kredensial dan nama database |
 | DB_SSLMODE | Default kode require; contoh lokal disable |
@@ -46,7 +47,7 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 make setup
 ```
 
-Perintah ini menjalankan docker compose up -d --build --wait: PostgreSQL/Redis lokal sehat → Atlas migration sukses → seed demo sukses → API.
+Perintah ini menjalankan docker compose up -d --build --wait: PostgreSQL/Redis lokal sehat → Atlas migration sukses → seed demo sukses → API dan server MCP. Setelah itu profil client MCP dikonfigurasi dan kedua tools ping diuji oleh client diagnostik.
 Database remote dari DB_* pada .env tidak dipakai Compose. Tidak perlu make migration-run atau make create-admin untuk stack lokal.
 Login demo: admin@example.com / Admin123! (ADMIN), user@example.com / User123! (USER).
 Ada satu row contoh pada kelima tabel lainnya. Seed memakai UUID tetap, satu transaksi, dan tidak menimpa data saat rerun.
@@ -57,7 +58,7 @@ Compose memakai JWT_SECRET dari .env jika tersedia; fallback hanya key demo publ
 Data bertahan dalam named volume. make down menghentikan stack tanpa menghapus datanya.
 
 Lihat [panduan Docker lokal](local-docker.md) untuk semua pengaturan, idempotensi seeder, dan pemeriksaan status migrasi lokal.
-Dockerfile menyertakan binary API dan seed, CA certificates, serta data zona IANA dari time/tzdata untuk validasi zona di Alpine.
+Dockerfile menyertakan binary API, seed, server MCP dan client diagnostik MCP, CA certificates, serta data zona IANA dari time/tzdata untuk validasi zona di Alpine.
 
 ## Pemeriksaan
 
@@ -82,3 +83,5 @@ TEST_DATABASE_URL='postgres://postgres:test-password@localhost:5432/meeting_room
 
 Tes membuat schema acak, menerapkan migrasi hanya pada schema uji, dan menghapus schema uji sesudahnya. Jangan arahkan ke database kerja/produksi.
 Tes tidak membaca .env. Database nama lain ditolak. Role uji perlu izin CREATE SCHEMA/EXTENSION.
+
+Panduan koneksi AI dan kontrak prompt ping ada di [MCP lokal](mcp.md). Sesi client yang sudah terbuka mungkin perlu reload sebelum tools muncul.

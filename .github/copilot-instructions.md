@@ -6,3 +6,5 @@ make setup starts local PostgreSQL/Redis, Atlas migrations, insert-only demo see
 Every change must include relevant documentation updates and an entry in docs/CHANGELOG.md.
 Use docs/workflow.md for implementation and verification. Do not claim checks were run without evidence.
 AGENTS.md is the shared policy; keep this adapter aligned with it.
+
+For an exact ping or ping! prompt, follow the two-line local MCP status contract in AGENTS.md. Only live local MCP tool results count; missing tools mean gagal. Never substitute terminal database access or a cloud MCP.

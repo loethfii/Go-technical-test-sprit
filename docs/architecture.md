@@ -4,6 +4,7 @@
 
 make setup menjalankan PostgreSQL/Redis sehat, job Atlas migrate, job seed, lalu API. Dependency service_completed_successfully mencegah API mulai jika migrasi atau seed gagal.
 Koneksi database/Redis pada container ditetapkan ke service lokal; .env remote tetap digunakan hanya oleh workflow host. Named volume mempertahankan data.
+Service mcp-postgres/mcp-redis mengekspos adapter read-only dengan SDK resmi MCP Go melalui Streamable HTTP. make setup membuat profil client dan melakukan pemeriksaan tool dari client diagnostik.
 Seed demo satu transaksi menggunakan UUID tetap dan ON CONFLICT(id) DO NOTHING. Akun/fixture lama tidak diperbarui atau dipromosikan.
 Lihat [Docker lokal](local-docker.md) untuk akun, port, dan cara menjalankan ulang.
 
@@ -29,6 +30,8 @@ Lihat [Docker lokal](local-docker.md) untuk akun, port, dan cara menjalankan ula
 | services/ | Auth, role/policy resource, validasi ownership dan relasi |
 | repositories/ | Callback Ent bertipe per entity, predicate owner/deleted, query referensi, audit dan soft delete |
 | cmd/create-admin/ | Bootstrap admin eksplisit untuk workflow host |
+| cmd/mcp-server/, cmd/mcp-ping/, internal/localmcp/ | Adapter MCP dan client diagnostik protokol |
+| scripts/configure_mcp.py | Merge profil client dan pendaftaran Codex opsional |
 | cmd/seed/ dan seeds/ | Seeder fixture lokal dengan opt-in SEED_LOCAL_DATA |
 | ent/schema/ | Enam schema, BaseMixin dan test kontrak |
 | ent/ | Entity/client/query builder hasil generator; tidak diedit manual |

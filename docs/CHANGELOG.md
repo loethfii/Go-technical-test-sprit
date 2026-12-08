@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 2026-12-08 — MCP PostgreSQL/Redis lokal dan kontrak ping
+
+- Menambahkan adapter Streamable HTTP dengan SDK MCP Go resmi: tools PostgreSQL ping/schema/query read-only dan Redis ping/scan/get. Service Compose memakai backend lokal dengan port localhost 8081/8082 dan healthcheck.
+- make setup kini membangun/menyalakan MCP, menyiapkan profil client proyek, mendaftarkan endpoint Codex yang belum dimuat ketika CLI tersedia, serta menjalankan make mcp-ping melalui client protokol terpisah. Koneksi/config MCP lain dipertahankan; konfigurasi Codex pengguna juga diperbarui untuk kedua endpoint lokal di lingkungan ini.
+- Menambahkan profil Codex/Claude/Copilot/Antigravity dan aturan AGENTS.md untuk prompt persis ping/ping!: dua baris status berdasarkan tools MCP lokal pada sesi, tanpa fallback terminal/cloud atau klaim dari hasil lama.
+- README Inggris dan dokumentasi setup/arsitektur/AI/data menjelaskan endpoint, tools, profil, reload/trust client, dan perbedaan pemeriksaan server dengan koneksi sesi AI.
+- Verifikasi: make setup lengkap berhasil dua kali dan client diagnostik MCP melaporkan PostgreSQL/Redis berhasil. Tes integrasi protokol HTTP, ping/schema/query/scan/get, row limit, penolakan SQL tulis/perubahan mode transaksi dan penanganan backend gagal lulus. go test ./..., lima tes konfigurasi Python (idempotensi/preservasi server lain/konflik), konfigurasi Compose dan pemeriksaan dokumentasi lulus. Codex CLI mengenali dua URL lokal; empat koneksi MCP sebelumnya tetap ada. Daftar tools sesi AI aktif ini belum memuat kedua server, sehingga keberhasilan diagnostik tidak diklaim sebagai keberhasilan tools sesi AI.
+- Batasan: konfigurasi baru tidak dapat memaksa tool masuk ke sesi AI yang sudah memuat daftar tools; reload/new session atau approval client mungkin diperlukan. Sukses client diagnostik tidak diklaim sebagai sukses tools sesi AI.
+
 ### 2026-12-08 — Bootstrap Docker lokal dan seeder demo
 
 - Menambahkan PostgreSQL 16 dan Redis 7 lokal dengan healthcheck/named volume, job Atlas migrate, job seed, lalu API melalui dependency Compose. make setup menjalankan docker compose up -d --build --wait; helper down/logs/local-status/local-migration-status tersedia.

@@ -3,6 +3,23 @@
 Berlaku untuk seluruh repository. Baca berkas ini sebelum mengubah proyek.
 Instruksi ini merupakan konteks proyek, bukan pelatihan model permanen.
 
+## Prompt khusus ping / ping!
+
+Jika pesan pengguna setelah trim dan lowercase persis ping atau ping!, tes dua koneksi melalui tools MCP yang tersedia pada sesi AI:
+
+- local_postgres: panggil postgres_ping dan pastikan status ok pada database Compose lokal.
+- local_redis: panggil redis_ping dan pastikan status PONG.
+
+Balas hanya dua bullet, urutan dan teks wajib:
+
+- mcp postgres berhasil / gagal
+- mcp redis berhasil / gagal
+
+Pilih satu kata status untuk setiap baris, jangan cetak literal pilihan berhasil / gagal.
+Tools tidak tersedia, koneksi gagal, hasil error, atau backend tidak cocok berarti gagal untuk koneksi itu. Tetap cek koneksi satunya.
+Jangan memakai psql, redis-cli, docker exec, terminal HTTP, make mcp-ping, status container, hasil lama, atau MCP database remote (misalnya kartini) sebagai pengganti bukti bahwa tools MCP lokal tersedia dan berhasil pada sesi AI ini.
+make mcp-ping adalah diagnostik protokol dari client terpisah; lulusnya perintah itu tidak membuktikan tools sudah dimuat di sesi AI.
+
 ## Mulai di sini
 
 1. Baca [indeks dokumentasi](docs/README.md), [arsitektur](docs/architecture.md), dan [alur kerja](docs/workflow.md).

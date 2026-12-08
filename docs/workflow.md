@@ -32,3 +32,5 @@ Untuk perubahan dokumentasi saja, catat topik yang diperbaiki dan bagaimana kebe
 Buat docs/<nama-fitur>.md ketika ada fitur: tujuan, input/output, aturan bisnis, alur antar komponen,
 model/relasi data, transaksi, Redis bila dipakai, kegagalan, verifikasi, dan batasan.
 Tambahkan ke docs/README.md; perbarui API/data/arsitektur bila terdampak.
+
+Untuk perubahan MCP, jalankan python3 scripts/test_configure_mcp.py dan tes protokol opt-in pada database uji/Redis lokal sesuai docs/mcp.md. make mcp-ping hanya membuktikan client diagnostik, bukan koneksi tools sesi AI.

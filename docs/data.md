@@ -99,3 +99,8 @@ History belum dipaksa append-only; ini pengecualian fase CRUD yang dicatat pada 
 make setup menjalankan PostgreSQL lokal → Atlas job migrate → job seed → API. Seluruhnya memakai koneksi postgres:5432 di jaringan Compose, bukan DB_HOST remote pada .env.
 Job seed menggunakan seeder insert-only di seeds/local.go: dua akun dan satu row pada setiap tabel lain, ditulis dalam satu transaksi, UUID tetap, dan tidak memperbarui fixture lama saat dijalankan ulang.
 Data yang sudah diedit/soft-deleted tidak di-reset. Detail akun/koneksi dan status ada di [Docker lokal](local-docker.md).
+
+## Inspeksi lewat MCP lokal
+
+make setup menyalakan adapter PostgreSQL/Redis lokal; database remote tidak dipakai. PostgreSQL hanya menerima query pada transaksi read-only dengan batas row/deadline. Redis mengekspos ping/scan/get, tanpa mutasi.
+Tidak ada perubahan schema/migrasi untuk fitur MCP. Konfigurasi client dan perbedaan status server versus tools sesi AI ada di [MCP lokal](mcp.md).

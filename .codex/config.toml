@@ -1,0 +1,11 @@
+# BEGIN managed local database MCP
+[mcp_servers.local_postgres]
+url = "http://127.0.0.1:8081/mcp"
+startup_timeout_sec = 20
+tool_timeout_sec = 15
+
+[mcp_servers.local_redis]
+url = "http://127.0.0.1:8082/mcp"
+startup_timeout_sec = 20
+tool_timeout_sec = 15
+# END managed local database MCP

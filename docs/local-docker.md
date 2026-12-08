@@ -1,7 +1,7 @@
 # Stack lokal Docker dan seed demo
 
 Jalankan `make setup` untuk PostgreSQL + Redis lokal, migrasi, seeder, lalu API. Tidak perlu Go/Atlas terpasang di host; Docker/Compose dan Make cukup.
-Perintah tersebut menjalankan docker compose up -d --build --wait. `docker compose up --build` secara langsung memakai dependency yang sama dengan log attached.
+Perintah tersebut menjalankan docker compose up -d --build --wait. `docker compose up --build` secara langsung memakai dependency service yang sama dengan log attached; jalankan make mcp-config dan make mcp-ping terpisah untuk konfigurasi client/diagnostik. make setup mencakup semua langkah tersebut.
 
 ## Urutan service
 
@@ -10,9 +10,11 @@ Perintah tersebut menjalankan docker compose up -d --build --wait. `docker compo
 3. migrate: Atlas memakai SQL versioned di ent/migrate/migrations (mount read-only), berjalan setelah postgres sehat.
 4. seed: binary cmd/seed, hanya setelah migrasi sukses; gagal berarti API belum boleh mulai.
 5. app: binary HTTP, hanya setelah seed sukses dan redis sehat.
+6. mcp-postgres / mcp-redis: adapter MCP read-only di localhost:8081/mcp dan localhost:8082/mcp, dengan healthcheck backend.
+7. make mcp-config membuat profil client dan mendaftarkan Codex jika tersedia; make mcp-ping menguji tool melalui client diagnostik.
 
 Service migrate/seed bersifat one-shot dan normalnya Exited (0). Bukan service crash yang perlu selalu direstart.
-Dockerfile membangun binary main dan seed dari source yang sama. Main tetap tidak melakukan auto-migration/seed pada startup biasa.
+Dockerfile membangun binary main, seed, mcp-server dan mcp-ping dari source yang sama. Python 3.11+ diperlukan pada host untuk profil client MCP. Main tetap tidak melakukan auto-migration/seed pada startup biasa.
 
 ## Koneksi dan pemisahan konfigurasi
 
@@ -57,6 +59,7 @@ Dua akun dan satu row per tabel lainnya dibuat pada database kosong. Data yang s
 make setup
 make local-status
 make local-migration-status
+make mcp-ping
 make logs
 make down
 ```
@@ -69,3 +72,5 @@ Untuk DBeaver pilih database meeting_room_booking pada localhost:5433, schema pu
 
 Integration test opt-in mencakup login dua akun, jumlah fixture, rerun tanpa duplikasi/overwrite, dan rollback bila email fixture sudah dipakai akun lain.
 Stack diuji melalui make setup dengan project Compose/port terpisah: bootstrap database kosong, setup ulang, Atlas satu revisi/nol pending, Redis PONG, login USER/ADMIN lewat HTTP dan jumlah fixture tetap benar. Stack dan volume uji dibersihkan sesudahnya. Hasil dicatat di changelog.
+
+Lihat [MCP lokal](mcp.md) untuk konfigurasi client, keterbatasan reload sesi dan respons prompt ping. Menjalankan Compose saja tidak membuktikan tools tersedia dalam sesi AI.

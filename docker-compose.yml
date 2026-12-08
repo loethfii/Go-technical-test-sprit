@@ -93,6 +93,41 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  mcp-postgres:
+    <<: *api-image
+    command: ["./mcp-server"]
+    environment:
+      <<: *local-database
+      MCP_BACKEND: postgres
+    ports:
+      - "127.0.0.1:${LOCAL_MCP_POSTGRES_PORT:-8081}:8080"
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  mcp-redis:
+    <<: *api-image
+    command: ["./mcp-server"]
+    environment:
+      MCP_BACKEND: redis
+    ports:
+      - "127.0.0.1:${LOCAL_MCP_REDIS_PORT:-8082}:8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
 volumes:
   postgres_data:
   redis_data:

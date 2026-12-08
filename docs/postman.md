@@ -6,17 +6,16 @@ Import kedua file berikut melalui menu Import Postman:
 - [Environment lokal](../postman/local.postman_environment.json)
 
 Pilih environment Meeting Room Booking - Local. base_url default http://localhost:3000; prefix /api/v1 sudah ada pada request, jadi jangan tambahkan ke base_url.
-Tidak ada password database, JWT nyata, atau kredensial pengguna proyek di file import.
-Password contoh USER hanya untuk akun uji baru. Isi admin_email/admin_password sendiri pada environment lokal setelah membuat admin.
+Tidak ada password database, JWT nyata, atau kredensial pengguna proyek di file import. Password yang disertakan hanya kredensial publik demo lokal.
 
 ## Persiapan
 
-1. Pastikan migrasi sudah diterapkan (`make migration-status`).
-2. Isi JWT_SECRET pada .env dengan nilai acak minimal 32 byte. Saat implementasi ini, secret acak sudah ditambahkan ke .env lokal jika key tersebut belum ada; nilai lama tidak ditimpa.
-3. Isi ADMIN_NAME/ADMIN_EMAIL/ADMIN_PASSWORD di .env (password 8–72 byte), lalu jalankan `make create-admin` satu kali.
-   Perintah ini membuat akun baru ber-role ADMIN; tidak mempromosikan email yang sudah terdaftar dan tidak mencetak password/token.
-4. Jalankan `make run`.
-5. Isi admin_email/admin_password Postman sesuai akun yang baru dibuat. .env tidak perlu dikirim atau diimpor ke Postman.
+Untuk demo lokal, jalankan make setup. PostgreSQL/Redis, migrasi, seed dan API sudah dijalankan otomatis.
+Environment import telah diisi akun demo: admin@example.com / Admin123! dan user@example.com / User123!.
+Pakai Login USER untuk melihat fixture booking milik akun demo. Register USER membuat akun uji baru dengan email unik sehingga akun itu tidak memiliki fixture milik demo USER.
+
+Untuk database eksternal atau workflow host, isi JWT_SECRET dan koneksi .env, terapkan migrasi, buat admin melalui make create-admin, lalu make run. Isi email/password Postman sesuai akun pada database tersebut, bukan selalu akun demo.
+Lihat [Docker lokal](local-docker.md) untuk perubahan port; base_url tidak perlu prefix /api/v1.
 
 ## Urutan request
 

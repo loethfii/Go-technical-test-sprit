@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2026-12-08 — Bootstrap Docker lokal dan seeder demo
+
+- Menambahkan PostgreSQL 16 dan Redis 7 lokal dengan healthcheck/named volume, job Atlas migrate, job seed, lalu API melalui dependency Compose. make setup menjalankan docker compose up -d --build --wait; helper down/logs/local-status/local-migration-status tersedia.
+- Konfigurasi Compose sengaja memakai LOCAL_* dan host postgres/redis, tanpa memuat DB_HOST remote ke container. Konfigurasi .env yang ada tidak ditimpa.
+- Menambahkan seeder lokal satu transaksi, dua akun demo (USER/ADMIN) dan satu row pada tabel lain. UUID tetap + ON CONFLICT(id) DO NOTHING mempertahankan edit/password/soft-delete pada rerun; konflik unique lain menggagalkan transaksi.
+- Dockerfile membangun API dan seed. README Inggris menjelaskan auto-migration/seed, akun demo, port dan volume; docs/Postman/aturan AI diselaraskan.
+- Verifikasi: make setup pada project Compose/port terpisah berhasil dari database kosong dan berhasil dijalankan ulang; Atlas satu revisi/nol pending, Redis PONG, login HTTP USER/ADMIN dan jumlah fixture benar. Integration test CRUD + seed idempotent/preservasi edit + rollback konflik email lulus. go test ./..., validasi Compose/Postman, pemeriksaan dokumentasi dan git diff --check lulus. Stack/volume pengujian dibersihkan; database remote pengguna tidak disentuh.
+
 ### 2026-12-08 — CRUD API v1, register/login dan authorization
 
 - Menambahkan 30 endpoint CRUD keenam tabel serta register/login/me di /api/v1 dengan DTO strict, pagination, PATCH nullable, error konsisten, audit actor, dan soft delete.

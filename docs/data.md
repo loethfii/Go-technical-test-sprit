@@ -4,7 +4,7 @@
 
 Sumber koneksi: database/db.go. Driver pgx memakai default_query_exec_mode=cache_describe dan DB_SSLMODE (default require).
 Global database.Client sekarang bertipe *ent.Client hasil generate, dengan akses User, Room, BookingSeries, Booking, BookingHistory, dan Notification.
-Koneksi database dimiliki client Ent dan ditutup melalui database.Close(). Aplikasi tidak memanggil Schema.Create atau menjalankan migrasi otomatis.
+Koneksi database dimiliki client Ent dan ditutup melalui database.Close(). Binary API tidak memanggil Schema.Create atau menjalankan migrasi otomatis. Compose menjalankan job migrate terpisah sebelum seed dan API.
 
 ## Schema dan kolom bersama
 
@@ -93,3 +93,9 @@ Saat menambah pemakaian, dokumentasikan format key, pemilik data, TTL, invalidas
 CRUD memakai schema yang sama; tidak ada migrasi baru. password_hash pada User ditandai Sensitive untuk mencegah serialisasi JSON dan log String() entity.
 Mutasi API tidak otomatis membuat booking history atau notifikasi. Kedua tabel memiliki CRUD admin tersendiri pada tahap ini.
 History belum dipaksa append-only; ini pengecualian fase CRUD yang dicatat pada [ADR](decisions/0001-crud-foundation.md).
+
+## Bootstrap database lokal Compose
+
+make setup menjalankan PostgreSQL lokal → Atlas job migrate → job seed → API. Seluruhnya memakai koneksi postgres:5432 di jaringan Compose, bukan DB_HOST remote pada .env.
+Job seed menggunakan seeder insert-only di seeds/local.go: dua akun dan satu row pada setiap tabel lain, ditulis dalam satu transaksi, UUID tetap, dan tidak memperbarui fixture lama saat dijalankan ulang.
+Data yang sudah diedit/soft-deleted tidak di-reset. Detail akun/koneksi dan status ada di [Docker lokal](local-docker.md).

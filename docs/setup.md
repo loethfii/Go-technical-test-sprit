@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache.
+Untuk workflow host: Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache. Workflow make setup cukup memakai Docker/Compose dan Make.
 Docker dan Docker Compose diperlukan untuk menjalankan container. Python 3 diperlukan untuk pemeriksaan dokumentasi.
 Atlas CLI dan Docker diperlukan untuk workflow pembuatan migrasi yang tersedia di Makefile.
 
@@ -28,6 +28,8 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 | JWT_SECRET | Wajib, secret acak minimal 32 byte untuk JWT HS256 |
 | JWT_TTL_MINUTES | Masa berlaku token: default 60, rentang 1–10080 |
 | ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD | Hanya dipakai CLI make create-admin; tidak dipakai startup aplikasi |
+| LOCAL_APP_PORT, LOCAL_DB_PORT, LOCAL_REDIS_PORT | Port host Compose; default 3000/5433/6380 |
+| LOCAL_DB_USER, LOCAL_DB_PASSWORD, LOCAL_DB_NAME | Database Compose; default postgres/postgres/meeting_room_booking |
 | DB_HOST, DB_PORT | Host dan port PostgreSQL; wajib diisi |
 | DB_USER, DB_PASSWORD, DB_NAME | Kredensial dan nama database |
 | DB_SSLMODE | Default kode require; contoh lokal disable |
@@ -38,16 +40,24 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 
 .env.example adalah daftar konfigurasi yang perlu diselaraskan saat menambah variabel.
 
-## Docker
+## Docker lokal (rekomendasi untuk demo)
 
 ```sh
-docker compose up --build
+make setup
 ```
 
-Dockerfile membangun binary dengan Go 1.26 Alpine lalu menjalankannya pada Alpine dengan CA certificates. Data zona waktu IANA disertakan melalui time/tzdata agar validasi zona seperti Asia/Jakarta juga berfungsi di container.
-Compose hanya menyediakan aplikasi, memuat `.env`, dan memetakan port 3000:3000. PostgreSQL dan Redis harus disediakan terpisah.
-Host localhost di dalam container menunjuk container aplikasi. Gunakan host layanan yang dapat dicapai dari jaringan container.
-Jika APP_PORT diubah, sesuaikan port container pada Compose dan EXPOSE bila diperlukan.
+Perintah ini menjalankan docker compose up -d --build --wait: PostgreSQL/Redis lokal sehat → Atlas migration sukses → seed demo sukses → API.
+Database remote dari DB_* pada .env tidak dipakai Compose. Tidak perlu make migration-run atau make create-admin untuk stack lokal.
+Login demo: admin@example.com / Admin123! (ADMIN), user@example.com / User123! (USER).
+Ada satu row contoh pada kelima tabel lainnya. Seed memakai UUID tetap, satu transaksi, dan tidak menimpa data saat rerun.
+
+API: localhost:3000/api/v1. PostgreSQL: localhost:5433 (postgres/postgres, database meeting_room_booking). Redis: localhost:6380 (tanpa password).
+Ubah LOCAL_APP_PORT/LOCAL_DB_PORT/LOCAL_REDIS_PORT bila port dipakai layanan lain.
+Compose memakai JWT_SECRET dari .env jika tersedia; fallback hanya key demo publik. Host make run tetap membutuhkan secret sendiri.
+Data bertahan dalam named volume. make down menghentikan stack tanpa menghapus datanya.
+
+Lihat [panduan Docker lokal](local-docker.md) untuk semua pengaturan, idempotensi seeder, dan pemeriksaan status migrasi lokal.
+Dockerfile menyertakan binary API dan seed, CA certificates, serta data zona IANA dari time/tzdata untuk validasi zona di Alpine.
 
 ## Pemeriksaan
 

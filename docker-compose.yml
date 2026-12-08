@@ -1,26 +1,98 @@
-services:
-  app:
-    build: .
-    container_name: user-management-app
-    ports:
-      - "3000:3000"
-    env_file:
-      - .env
-    restart: always
+name: meeting-room-booking-local
 
-# Jika nanti Anda ingin menggunakan PostgreSQL lokal di Docker, 
-# Anda bisa menambahkan service db di sini:
-#
-#   db:
-#     image: postgres:15-alpine
-#     environment:
-#       POSTGRES_USER: ${DB_USER}
-#       POSTGRES_PASSWORD: ${DB_PASSWORD}
-#       POSTGRES_DB: ${DB_NAME}
-#     ports:
-#       - "5432:5432"
-#     volumes:
-#       - pgdata:/var/lib/postgresql/data
-#
-# volumes:
-#   pgdata:
+x-api-image: &api-image
+  image: meeting-room-booking-local:dev
+  build: .
+
+x-local-database: &local-database
+  DB_HOST: postgres
+  DB_PORT: "5432"
+  DB_USER: ${LOCAL_DB_USER:-postgres}
+  DB_PASSWORD: ${LOCAL_DB_PASSWORD:-postgres}
+  DB_NAME: ${LOCAL_DB_NAME:-meeting_room_booking}
+  DB_SSLMODE: disable
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${LOCAL_DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${LOCAL_DB_NAME:-meeting_room_booking}
+    ports:
+      - "127.0.0.1:${LOCAL_DB_PORT:-5433}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "127.0.0.1:${LOCAL_REDIS_PORT:-6380}:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  migrate:
+    image: arigaio/atlas:latest
+    command:
+      - migrate
+      - apply
+      - --dir
+      - file:///migrations
+      - --url
+      - "postgres://${LOCAL_DB_USER:-postgres}:${LOCAL_DB_PASSWORD:-postgres}@postgres:5432/${LOCAL_DB_NAME:-meeting_room_booking}?sslmode=disable&search_path=public"
+    volumes:
+      - ./ent/migrate/migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    <<: *api-image
+    command: ["./seed"]
+    environment:
+      <<: *local-database
+      SEED_LOCAL_DATA: "true"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  app:
+    <<: *api-image
+    ports:
+      - "127.0.0.1:${LOCAL_APP_PORT:-3000}:3000"
+    environment:
+      <<: *local-database
+      APP_PORT: "3000"
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      REDIS_USERNAME: ""
+      REDIS_PASSWORD: ""
+      REDIS_DB: "0"
+      REDIS_TLS: "false"
+      JWT_SECRET: ${JWT_SECRET:-local-development-only-jwt-secret-at-least-32-bytes}
+      JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
+    depends_on:
+      seed:
+        condition: service_completed_successfully
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

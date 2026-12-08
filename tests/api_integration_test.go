@@ -38,7 +38,8 @@ type apiResponse struct {
 	} `json:"meta"`
 }
 
-func TestCRUDAndAuthorization(t *testing.T) {
+func integrationClient(t *testing.T) *ent.Client {
+	t.Helper()
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
 		t.Skip("Set TEST_DATABASE_URL to a disposable PostgreSQL database named meeting_room_api_test")
@@ -55,7 +56,7 @@ func TestCRUDAndAuthorization(t *testing.T) {
 	if err != nil {
 		t.Fatal("open test database")
 	}
-	defer base.Close()
+	t.Cleanup(func() { base.Close() })
 	if err := base.PingContext(ctx); err != nil {
 		t.Fatal("cannot connect to test database")
 	}
@@ -63,11 +64,11 @@ func TestCRUDAndAuthorization(t *testing.T) {
 	if _, err := base.ExecContext(ctx, "CREATE SCHEMA "+schemaName); err != nil {
 		t.Fatal(err)
 	}
-	defer func() {
+	t.Cleanup(func() {
 		if _, err := base.ExecContext(ctx, "DROP SCHEMA "+schemaName+" CASCADE"); err != nil {
 			t.Error(err)
 		}
-	}()
+	})
 	query := parsed.Query()
 	query.Set("search_path", schemaName+",public")
 	parsed.RawQuery = query.Encode()
@@ -75,7 +76,7 @@ func TestCRUDAndAuthorization(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer db.Close()
+	t.Cleanup(func() { db.Close() })
 	dir, err := migrate.NewLocalDir(filepath.Join("..", "ent", "migrate", "migrations"))
 	if err != nil {
 		t.Fatal(err)
@@ -99,7 +100,14 @@ func TestCRUDAndAuthorization(t *testing.T) {
 		}
 	}
 	client := ent.NewClient(ent.Driver(entsql.OpenDB("postgres", db)))
-	defer client.Close()
+	t.Cleanup(func() { client.Close() })
+	return client
+}
+
+func TestCRUDAndAuthorization(t *testing.T) {
+	client := integrationClient(t)
+	ctx := context.Background()
+	var err error
 	config := services.AuthConfig{Secret: []byte("integration-test-secret-at-least-32-bytes"), TTL: time.Hour, Issuer: "test"}
 	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler, BodyLimit: 1024 * 1024})
 	routes.SetupRoutes(app, client, config)

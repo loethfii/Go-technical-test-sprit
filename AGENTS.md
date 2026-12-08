@@ -15,6 +15,7 @@ Instruksi ini merupakan konteks proyek, bukan pelatihan model permanen.
 - Stack: Go 1.26.2, Fiber v2, Ent, PostgreSQL melalui pgx, Redis v9, Docker, Atlas.
 - Modul saat ini bernama `user-management-go`; nama ini bukan bukti bahwa fitur user management tersedia.
 - Model data dan CRUD enam tabel meeting room booking, register/login JWT, authorization USER/ADMIN dan Postman sudah ada. Worker dan alur booking kompleks belum diimplementasikan.
+- make setup menyiapkan Compose PostgreSQL/Redis lokal, Atlas migration, seed demo, lalu API. Jangan meneruskan DB_HOST remote ke service bootstrap lokal; seed harus insert-only dan tidak menimpa akun/data yang ada.
 - Pertahankan struktur folder dan stack, kecuali pengguna meminta perubahan.
 - Folder bernama domain lama hanya placeholder; jangan menyimpulkan fitur tersedia dari nama folder.
 - Sumber schema adalah `ent/schema`. Jangan mengedit kode hasil generate Ent secara manual.

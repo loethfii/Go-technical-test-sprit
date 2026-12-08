@@ -41,7 +41,7 @@ ent-gen:
 
 # 	go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert ./ent/schema
 
-.PHONY: run create-admin migration-run migration-status docs-check docs-check-changes
+.PHONY: setup down logs local-status local-migration-status run create-admin migration-run migration-status docs-check docs-check-changes
 
 docs-check:
 	python3 scripts/check_docs.py
@@ -63,3 +63,23 @@ migration-status:
 # Explicitly provision an admin using ADMIN_NAME/ADMIN_EMAIL/ADMIN_PASSWORD from the environment or .env.
 create-admin:
 	go run ./cmd/create-admin
+
+# One command for the complete local stack: database -> migrations -> seed -> API.
+setup:
+	docker compose up -d --build --wait
+
+# Stop local services while preserving database/cache volumes.
+down:
+	docker compose down
+
+logs:
+	docker compose logs -f app migrate seed
+
+local-status:
+	docker compose ps -a
+
+# Always targets the Compose PostgreSQL service, not DB_HOST from .env.
+local-migration-status:
+	@docker compose run --rm --no-deps migrate migrate status \
+		--dir file:///migrations \
+		--url 'postgres://$(or $(LOCAL_DB_USER),postgres):$(or $(LOCAL_DB_PASSWORD),postgres)@postgres:5432/$(or $(LOCAL_DB_NAME),meeting_room_booking)?sslmode=disable&search_path=public'

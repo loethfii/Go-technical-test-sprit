@@ -1,6 +1,13 @@
 # Arsitektur dan logika saat ini
 
-## Startup
+## Bootstrap Compose lokal
+
+make setup menjalankan PostgreSQL/Redis sehat, job Atlas migrate, job seed, lalu API. Dependency service_completed_successfully mencegah API mulai jika migrasi atau seed gagal.
+Koneksi database/Redis pada container ditetapkan ke service lokal; .env remote tetap digunakan hanya oleh workflow host. Named volume mempertahankan data.
+Seed demo satu transaksi menggunakan UUID tetap dan ON CONFLICT(id) DO NOTHING. Akun/fixture lama tidak diperbarui atau dipromosikan.
+Lihat [Docker lokal](local-docker.md) untuk akun, port, dan cara menjalankan ulang.
+
+## Startup binary API
 
 1. main.go mencoba memuat .env, lalu memvalidasi konfigurasi JWT. Secret tidak valid menghentikan startup.
 2. InitDB membuka pgx, membungkusnya dengan driver SQL dan client Ent hasil generate, lalu ping dengan timeout 5 detik. Kegagalan menghentikan proses.
@@ -21,7 +28,8 @@
 | dto/ | Input bertipe dengan pembeda omitted/null/value pada PATCH, validasi dasar, principal/error |
 | services/ | Auth, role/policy resource, validasi ownership dan relasi |
 | repositories/ | Callback Ent bertipe per entity, predicate owner/deleted, query referensi, audit dan soft delete |
-| cmd/create-admin/ | Bootstrap admin eksplisit dari environment/.env |
+| cmd/create-admin/ | Bootstrap admin eksplisit untuk workflow host |
+| cmd/seed/ dan seeds/ | Seeder fixture lokal dengan opt-in SEED_LOCAL_DATA |
 | ent/schema/ | Enam schema, BaseMixin dan test kontrak |
 | ent/ | Entity/client/query builder hasil generator; tidak diedit manual |
 | ent/migrate/migrations/ | SQL awal dan checksum Atlas |

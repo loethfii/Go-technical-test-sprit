@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c7826436-33cb-406c-bd7c-4089852c556a",
     "name": "Meeting Room Booking API v1",
-    "description": "Import the supplied local environment. Start make run; provision an admin with make create-admin and fill admin credentials locally. Run folders in order: registration stores a USER token, admin login stores an ADMIN token, create requests store IDs. Cleanup is optional. No real secrets are included. Complex booking workflows are deferred.",
+    "description": "Import the local environment and run make setup for local PostgreSQL/Redis, automatic migrations, demo seeding and API startup. Login ADMIN uses the public local admin@example.com / Admin123! demo account. Login USER can use user@example.com / User123!, or Register USER creates a fresh unique account and saves its token/ID. Run resource folders in order; cleanup is optional. No real project secrets are included. Complex booking workflows are deferred.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {

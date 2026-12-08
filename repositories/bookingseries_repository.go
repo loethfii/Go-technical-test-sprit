@@ -2,12 +2,13 @@ package repositories
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"time"
 	"user-management-go/dto"
 	"user-management-go/ent"
 	"user-management-go/ent/bookingseries"
 	"user-management-go/ent/predicate"
+
+	"github.com/google/uuid"
 )
 
 func NewBookingSeriesRepository(client *ent.Client) *Repository[*ent.BookingSeries, *dto.BookingSeriesInput] {
@@ -28,7 +29,7 @@ func NewBookingSeriesRepository(client *ent.Client) *Repository[*ent.BookingSeri
 			if err != nil {
 				return nil, 0, err
 			}
-			items, err := q.Order(ent.Desc(bookingseries.FieldCreatedAt), ent.Asc(bookingseries.FieldID)).Limit(limit).Offset(offset).All(ctx)
+			items, err := q.WithRoom().WithUser().Order(ent.Desc(bookingseries.FieldCreatedAt), ent.Asc(bookingseries.FieldID)).Limit(limit).Offset(offset).All(ctx)
 			return items, total, err
 		},
 		Get: func(ctx context.Context, id uuid.UUID, scope Scope) (*ent.BookingSeries, error) {

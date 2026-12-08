@@ -2,12 +2,13 @@ package repositories
 
 import (
 	"context"
-	"github.com/google/uuid"
 	"time"
 	"user-management-go/dto"
 	"user-management-go/ent"
 	"user-management-go/ent/predicate"
 	"user-management-go/ent/room"
+
+	"github.com/google/uuid"
 )
 
 func NewRoomRepository(client *ent.Client) *Repository[*ent.Room, *dto.RoomInput] {

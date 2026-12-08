@@ -28,6 +28,8 @@ Dukungan berbeda menurut versi/fitur dan pengaturan organisasi; konfigurasi di r
 
 ## Menjaga pengetahuan tetap berguna
 
+Aturan bersama kini mencatat model data, CRUD v1, JWT/authorization, BaseMixin, serta alur booking lanjutan yang masih ditunda. Adapter Copilot/Antigravity diselaraskan; Claude tetap mengimpor AGENTS.md.
+
 Setiap perubahan wajib menyelaraskan dokumen topik dan changelog. AI juga perlu mengoreksi dokumentasi usang yang ditemukan.
 Simpan keputusan penting sebagai ADR dan catat keterbatasan yang nyata, bukan tebakan atau seluruh percakapan.
 Pemeriksaan diff menuntut keberadaan pembaruan docs; review tetap menentukan apakah isinya benar.

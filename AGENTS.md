@@ -14,11 +14,11 @@ Instruksi ini merupakan konteks proyek, bukan pelatihan model permanen.
 
 - Stack: Go 1.26.2, Fiber v2, Ent, PostgreSQL melalui pgx, Redis v9, Docker, Atlas.
 - Modul saat ini bernama `user-management-go`; nama ini bukan bukti bahwa fitur user management tersedia.
-- Proyek adalah kerangka kosong: tidak ada endpoint, entitas bisnis, autentikasi, atau migrasi bisnis.
+- Model data dan CRUD enam tabel meeting room booking, register/login JWT, authorization USER/ADMIN dan Postman sudah ada. Worker dan alur booking kompleks belum diimplementasikan.
 - Pertahankan struktur folder dan stack, kecuali pengguna meminta perubahan.
 - Folder bernama domain lama hanya placeholder; jangan menyimpulkan fitur tersedia dari nama folder.
 - Sumber schema adalah `ent/schema`. Jangan mengedit kode hasil generate Ent secara manual.
-- Database memakai driver SQL Ent sampai schema pertama dibuat. Ikuti docs/data.md saat menambah entitas.
+- database.Client memakai client Ent hasil generate. Entity baru wajib memakai BaseMixin; ikuti docs/data.md. Jangan hapus exclusion constraint jadwal saat mengubah migrasi.
 - Jangan menjalankan migrasi ke database bersama/produksi atau menghapus data tanpa instruksi pengguna.
 - Jangan memasukkan secret, isi `.env`, token, atau data pribadi ke dokumentasi/log/repository.
 
@@ -38,6 +38,7 @@ Satu pekerjaan selesai hanya setelah kode dan dokumentasinya sesuai:
 
 - Alur yang dituju: routes → middleware → handler → service → repository → Ent/PostgreSQL.
 - Handler menangani HTTP/validasi input, service menangani aturan bisnis, repository menangani akses data.
+- Prefix endpoint adalah /api/v1. Pertahankan scope owner pada SQL SELECT/UPDATE/DELETE, register publik selalu USER, dan password_hash Sensitive.
 - DTO memuat kontrak request/response. Jangan memasukkan logika bisnis ke routes atau DTO.
 - Baca pola yang sudah ada sebelum menambah abstraksi/dependensi. Jangan menambah fitur yang belum diminta.
 - Beri komentar pada alasan yang tidak jelas dari kode. Untuk fitur baru, dokumentasikan input, output, aturan, efek samping, kasus gagal, dan cara verifikasinya.

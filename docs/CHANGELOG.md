@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+### 2026-12-08 — CRUD API v1, register/login dan authorization
+
+- Menambahkan 30 endpoint CRUD keenam tabel serta register/login/me di /api/v1 dengan DTO strict, pagination, PATCH nullable, error konsisten, audit actor, dan soft delete.
+- Memakai JWT HS256, bcrypt, pembatasan auth per IP, role/state akun dari database, scope owner di SQL, dan bootstrap ADMIN lewat make create-admin; public register hanya USER.
+- Menandai password_hash Sensitive pada schema dan meregenerasi entity tanpa mengubah DDL atau migrasi yang sudah ada. DELETE booking sekaligus CANCELLED; delete seri dengan occurrence non-deleted ditolak.
+- Menyiapkan collection Postman 34 request dan environment lokal tanpa kredensial nyata, beserta penyimpanan token/UUID otomatis dan folder cleanup opsional.
+- Memperbarui dokumentasi API/auth/arsitektur/data/setup, README Inggris, ADR, panduan AI, dan workflow. JWT secret acak ditambahkan ke .env lokal hanya jika key belum ada; nilainya tidak dicetak atau dikomit.
+- Verifikasi: unit/contract dan integration test PostgreSQL disposable berhasil, termasuk CRUD, penolakan lintas USER, role/state akun terkini, interval bersambung dan dua booking tumpang tindih bersamaan (satu sukses/satu konflik). Build aplikasi/CLI, pemeriksaan dokumentasi, serta validasi JSON Postman (34 request, sintaks script dan seluruh variabel) berhasil; tes JWT menolak expiry/issuer/subject/algoritma/signature yang tidak valid, semua resource tanpa Bearer ditolak, limiter dan body JSON strict teruji.
+- Batasan: tidak mengubah database pengguna. Collection belum dijalankan di aplikasi Postman/Newman. Recurring expansion, history/notifikasi otomatis, append-only audit, worker/check-in/auto-release, state machine dan transaksi booking lintas tabel ditunda sesuai scope pengguna.
+
+### 2026-12-08 — Pemeriksaan status migrasi
+
+- Pemeriksaan baca-saja pada target pengguna mengonfirmasi versi Atlas 20261208000000, satu file selesai, nol pending, dan enam tabel booking di schema public; tidak ada migrasi/data yang diubah.
+- Menambahkan make migration-status dan menyembunyikan echo DB_URL pada target status/run agar kredensial tidak dicetak oleh Make.
+- Memperbarui dokumentasi status migrasi dan langkah refresh/schema pada GUI database.
+- Verifikasi: Atlas status dan query katalog PostgreSQL baca-saja berhasil; dry run target dengan URL contoh, make docs-check, dan git diff --check lulus.
+
+### 2026-12-08 — Perintah make run
+
+- Menambahkan target phony run untuk menjalankan go run main.go melalui make run.
+- Memperbarui README Inggris dan panduan setup dengan perintah startup tersebut.
+- Verifikasi: make -n run menampilkan go run main.go; make docs-check dan git diff --check lulus. Server tidak dinyalakan dalam pemeriksaan ini.
+
+### 2026-12-08 — Entity dan migrasi meeting room booking
+
+- Menambahkan enam schema Ent sesuai DBML pengguna, BaseMixin untuk tujuh kolom UUID/audit, serta entity dan query/client Go hasil generator.
+- Menyiapkan migrasi SQL awal beserta checksum Atlas: dua extension, lima enum, enam tabel, sepuluh FK RESTRICT, indeks/check, serta exclusion constraint untuk mencegah bentrok ruang/jadwal.
+- Menghubungkan database.Client ke client Ent hasil generate tanpa auto-migration. Tidak ada migrasi dijalankan atau koneksi database pengguna diubah.
+- Memperbarui panduan AI, README Inggris, arsitektur, dokumentasi data, dan model booking; menyimpan desain DBML asal sebagai rujukan.
+- Verifikasi: generator Ent, tes kontrak BaseMixin untuk enam entity dan sepuluh FK RESTRICT, go test ./..., go build, make docs-check, serta git diff --check berhasil. Checksum Atlas dan pemisahan 25 statement SQL valid tanpa mengeksekusi migrasi.
+- Batasan: migrasi belum diuji pada PostgreSQL nyata sesuai permintaan untuk menjalankannya sendiri; endpoint, autentikasi, service, dan worker belum dibuat.
+
+### 2026-12-08 — README berbahasa Inggris
+
+- Menerjemahkan README.md utama ke bahasa Inggris sesuai permintaan pengguna; isi dan tautan tetap menjelaskan kerangka yang sama.
+- Tidak ada perubahan perilaku aplikasi. Verifikasi: make docs-check lulus.
+
 ### 2026-12-08 — Membersihkan folder Ent
 
 - Menghapus seluruh isi dan subfolder ent selain generate.go sesuai permintaan pengguna; generate.go dipertahankan tanpa perubahan.

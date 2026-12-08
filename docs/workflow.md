@@ -4,7 +4,7 @@
 2. Tentukan perilaku dan acceptance criteria dari permintaan pengguna.
 3. Implementasikan perubahan pada layer yang tepat. Tambahkan tes untuk aturan bisnis atau regresi yang berarti.
 4. Perbarui dokumen topik dan docs/CHANGELOG.md dalam perubahan yang sama.
-5. Jalankan gofmt bila mengubah Go, pemeriksaan yang relevan, dan `make docs-check`.
+5. Jalankan gofmt bila mengubah Go, go test ./..., pemeriksaan yang relevan, dan make docs-check. Untuk perubahan authorization/repository, jalankan integration test opt-in pada PostgreSQL disposable sesuai docs/setup.md; jangan memakai database proyek.
 6. Dengan Git tersedia, jalankan `make docs-check-changes BASE=<commit-dasar>` sebelum commit.
 7. Laporkan hasil dan keterbatasan verifikasi secara jujur.
 

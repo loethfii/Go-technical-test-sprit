@@ -3,32 +3,83 @@
 ## PostgreSQL dan Ent
 
 Sumber koneksi: database/db.go. Driver pgx memakai default_query_exec_mode=cache_describe dan DB_SSLMODE (default require).
-Global database.Client saat ini bertipe *entgo.io/ent/dialect/sql.Driver, bukan client Ent hasil generator.
-Belum ada schema entity, tabel bisnis, seed, atau migrasi. Aplikasi tidak menjalankan migrasi otomatis.
+Global database.Client sekarang bertipe *ent.Client hasil generate, dengan akses User, Room, BookingSeries, Booking, BookingHistory, dan Notification.
+Koneksi database dimiliki client Ent dan ditutup melalui database.Close(). Aplikasi tidak memanggil Schema.Create atau menjalankan migrasi otomatis.
 
-Folder ent saat ini hanya berisi generate.go. Semua subfolder, schema, dan BaseMixin telah dihapus atas permintaan pengguna.
+## Schema dan kolom bersama
 
-## Menambahkan entity pertama
+Sumber schema: [ent/schema](../ent/schema). Detail desain: [meeting room booking](meeting-room-booking.md).
+Seluruh entity memakai BaseMixin di [base.go](../ent/schema/base.go):
 
-1. Buat folder ent/schema dan tambahkan schema Ent nyata sesuai kebutuhan fitur. Belum ada BaseMixin bawaan.
-2. Jalankan `make ent-gen` (butuh akses dependensi generator). Generator membutuhkan minimal satu entity.
-3. Sesuaikan wiring menjadi client entity, misalnya `ent.NewClient(ent.Driver(database.Client))`, lalu inject ke repository. Impor runtime hasil generate jika schema memakai hook/interceptor yang memerlukannya.
-4. Tentukan satu pemilik penutupan koneksi agar driver/client tidak ditutup dua kali.
-5. Buat dan tinjau migrasi sebelum menerapkannya; perbarui dokumen ini dengan entity, relasi, constraint, dan aturan transaksi yang nyata.
+| Kolom | Kontrak |
+| --- | --- |
+| id | UUID v4, primary key, NOT NULL; Go uuid.New, SQL uuid_generate_v4() |
+| deleted_at | timestamptz nullable; pointer pada entity Go |
+| created_at | timestamptz NOT NULL, default now() |
+| updated_at | timestamptz NOT NULL, default now(); Ent UpdateDefault(time.Now) |
+| is_active | boolean NOT NULL, default true |
+| created_by, updated_by | varchar NOT NULL, default SYSTEM |
+
+Pemakaian pada entity baru:
+
+```go
+func (YourEntity) Mixin() []ent.Mixin {
+    return []ent.Mixin{BaseMixin{}}
+}
+```
+
+Buat schema baru di package schema dan jalankan `make ent-gen`; jangan menulis ulang kolom audit.
+Mixin menggunakan komposisi Go/Ent, bukan PostgreSQL table inheritance.
+Mixin sendiri tidak memasang hook/filter soft delete. API CRUD menerapkan deleted_at pada SELECT dan melakukan UPDATE deleted_at/is_active pada DELETE melalui repository; created_by/updated_by diisi UUID actor.
+Pemanggilan client Ent langsung tetap dapat hard delete atau membaca row deleted; gunakan repository untuk perilaku API yang konsisten. DELETE booking sekaligus menandai CANCELLED agar slot dilepas.
+Ent memperbarui updated_at saat update. Raw SQL harus mengisi updated_at sendiri; tidak ada trigger UPDATE.
 
 ## Atlas migrations
 
+Migrasi awal tersedia di [20261208000000_initial_booking_schema.sql](../ent/migrate/migrations/20261208000000_initial_booking_schema.sql), disertai atlas.sum.
+Migrasi membuat dua extension (uuid-ossp dan btree_gist), lima enum PostgreSQL, enam tabel, sepuluh FK RESTRICT, semua indeks/check dari DBML, dan exclusion constraint bentrok jadwal.
+File awal ditujukan untuk database baru; jangan menganggap tabel lama yang sudah ada kompatibel. Status penerapan bergantung pada database tujuan.
+
+Jalankan sendiri setelah memeriksa target koneksi di .env/DB_URL:
+
 ```sh
-make init-atlas
-make migration-generate name=initial_schema
+make init-atlas  # hanya bila bin/atlas belum tersedia
 make migration-run
 ```
 
-Folder ent/migrate/migrations belum ada; buat kembali saat menyiapkan migrasi pertama.
-init-atlas mengunduh CLI Linux amd64 ke bin/. migration-generate memakai dev database Docker PostgreSQL 15.
-migration-create dapat membuat berkas migrasi kosong: `make migration-create name=nama_perubahan`.
-migration-run memakai DB_URL dari Makefile atau override yang diberikan. .env dimuat oleh Makefile jika tersedia.
-Gunakan database baru untuk proyek baru. Menghapus berkas migrasi lama tidak menghapus tabel pada database yang sudah ada.
+Periksa status tanpa mengubah database:
+
+```sh
+make migration-status
+```
+
+Pesan No migration files to execute berarti tidak ada file yang perlu diterapkan. Bila status menunjukkan versi 20261208000000, Executed Files 1 dan Pending Files 0, migrasi awal sudah tercatat selesai.
+Jika tabel belum terlihat di GUI, refresh/reconnect dan periksa database tujuan serta schema public.
+Query baca-saja untuk melihat tabel:
+
+```sql
+SELECT schemaname, tablename
+FROM pg_catalog.pg_tables
+WHERE schemaname = 'public'
+ORDER BY tablename;
+```
+
+Target migration-run dan migration-status menyembunyikan echo perintah yang mengandung DB_URL agar kredensial tidak dicetak oleh Make.
+
+User PostgreSQL perlu izin membuat extension/type/table. Tidak ada migrasi rollback otomatis atau penghapusan extension yang disediakan.
+Untuk menambah migrasi SQL berikutnya:
+
+```sh
+make migration-create name=nama_perubahan
+# Isi SQL dan tinjau perubahan.
+./bin/atlas migrate hash --dir file://ent/migrate/migrations
+```
+
+Native enum PostgreSQL, extension, dan exclusion constraint memerlukan penanganan SQL khusus; jangan menganggap hasil diff Ent memuat seluruh desain.
+Target migration-generate masih tersedia, tetapi hasilnya wajib ditinjau agar tidak menghapus constraint khusus. Jangan memakai auto-migration Ent sebagai pengganti migrasi versioned ini.
+make migration-generate memakai dev database Docker PostgreSQL 15. init-atlas mengunduh CLI Linux amd64 ke bin/.
+migration-run memakai DB_URL dari Makefile atau override; .env dimuat bila tersedia.
+Jangan mengedit migrasi yang sudah diterapkan; buat migrasi lanjutan dan perbarui checksum setelah menulis SQL.
 
 ## Redis
 
@@ -36,3 +87,9 @@ Sumber koneksi: database/redis.go. Mendukung username/password, indeks database,
 Client global dibuat saat startup; kegagalan ping hanya memberi peringatan.
 Belum ada key, TTL, cache invalidation, session, queue, atau logika bisnis yang memakai Redis.
 Saat menambah pemakaian, dokumentasikan format key, pemilik data, TTL, invalidasi, serta perilaku ketika Redis gagal.
+
+## Dampak fase API
+
+CRUD memakai schema yang sama; tidak ada migrasi baru. password_hash pada User ditandai Sensitive untuk mencegah serialisasi JSON dan log String() entity.
+Mutasi API tidak otomatis membuat booking history atau notifikasi. Kedua tabel memiliki CRUD admin tersendiri pada tahap ini.
+History belum dipaksa append-only; ini pengecualian fase CRUD yang dicatat pada [ADR](decisions/0001-crud-foundation.md).

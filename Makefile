@@ -27,7 +27,7 @@ migration-create:
 
 # TypeORM style: Run migrations
 migration-run:
-	./bin/atlas migrate apply \
+	@./bin/atlas migrate apply \
 		--dir "file://ent/migrate/migrations" \
 		--url "$(DB_URL)"
 
@@ -41,7 +41,7 @@ ent-gen:
 
 # 	go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert ./ent/schema
 
-.PHONY: docs-check docs-check-changes
+.PHONY: run create-admin migration-run migration-status docs-check docs-check-changes
 
 docs-check:
 	python3 scripts/check_docs.py
@@ -49,3 +49,17 @@ docs-check:
 docs-check-changes:
 	@if [ -z "$(BASE)" ]; then echo "Usage: make docs-check-changes BASE=<commit-dasar>"; exit 1; fi
 	python3 scripts/check_docs.py --base "$(BASE)"
+
+# Start the Go application locally.
+run:
+	go run main.go
+
+# Inspect migration history without changing the database.
+migration-status:
+	@./bin/atlas migrate status \
+		--dir "file://ent/migrate/migrations" \
+		--url "$(DB_URL)"
+
+# Explicitly provision an admin using ADMIN_NAME/ADMIN_EMAIL/ADMIN_PASSWORD from the environment or .env.
+create-admin:
+	go run ./cmd/create-admin

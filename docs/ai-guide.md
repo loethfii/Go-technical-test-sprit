@@ -28,7 +28,7 @@ Dukungan berbeda menurut versi/fitur dan pengaturan organisasi; konfigurasi di r
 
 ## Menjaga pengetahuan tetap berguna
 
-Aturan bersama kini mencatat model data, CRUD v1, JWT/authorization, BaseMixin, serta alur booking lanjutan yang masih ditunda. make setup otomatis menjalankan migrasi/seed pada database Compose lokal; fixture memakai UUID tetap dan insert-only, tanpa memakai DB_HOST remote. Adapter Copilot/Antigravity diselaraskan; Claude tetap mengimpor AGENTS.md.
+Aturan bersama kini mencatat model data, CRUD v1, JWT/authorization, BaseMixin, serta alur booking lanjutan yang masih ditunda. API/MCP mengikuti key utama APP_PORT/DB_*/REDIS_* tanpa LOCAL_*; make setup menjalankan migrasi/seed pada database Compose lokal menggunakan kredensial/port DB_* utama hanya jika DB_HOST=postgres; target lain melewati bootstrap, dan MCP tidak bergantung pada seed/migrate; fixture memakai UUID tetap dan insert-only, tanpa memakai DB_HOST remote. Adapter Copilot/Antigravity diselaraskan; Claude tetap mengimpor AGENTS.md.
 
 Setiap perubahan wajib menyelaraskan dokumen topik dan changelog. AI juga perlu mengoreksi dokumentasi usang yang ditemukan.
 Simpan keputusan penting sebagai ADR dan catat keterbatasan yang nyata, bukan tebakan atau seluruh percakapan.
@@ -44,5 +44,5 @@ Lihat [workflow](workflow.md) untuk cara mengaktifkan enforcement pada pull requ
 ## Koneksi MCP dan prompt ping
 
 make setup menyalakan MCP lokal serta membuat profil client dan mendaftarkan Codex bila CLI tersedia. Lihat [panduan MCP](mcp.md) untuk batas konfigurasi dan reload sesi.
-AGENTS.md menetapkan prompt persis ping/ping! dijawab hanya dengan dua baris status PostgreSQL dan Redis, berdasarkan tools MCP lokal yang tersedia di sesi. Tools belum dimuat berarti gagal; jangan menyimpulkan berhasil dari terminal atau MCP database cloud.
+AGENTS.md menetapkan prompt persis ping/ping! dijawab hanya dengan dua baris status PostgreSQL dan Redis, berdasarkan tools local_postgres/local_redis yang tersedia di sesi. Backend mengikuti DB_*/REDIS_* service MCP; nama local_* hanya nama endpoint client dan bukan bukti database lokal. AGENTS.md serta adapter Copilot/Antigravity diselaraskan untuk koneksi env/cloud ini. Tools belum dimuat berarti gagal; jangan menyimpulkan berhasil dari terminal atau server MCP lain sebagai pengganti kedua tool proyek.
 Konfigurasi server aktif tidak sama dengan knowledge model permanen. Pakai MCP untuk inspeksi schema/data, serta kode/docs untuk aturan bisnis.

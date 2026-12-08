@@ -7,8 +7,8 @@ Instruksi ini merupakan konteks proyek, bukan pelatihan model permanen.
 
 Jika pesan pengguna setelah trim dan lowercase persis ping atau ping!, tes dua koneksi melalui tools MCP yang tersedia pada sesi AI:
 
-- local_postgres: panggil postgres_ping dan pastikan status ok pada database Compose lokal.
-- local_redis: panggil redis_ping dan pastikan status PONG.
+- local_postgres: panggil postgres_ping dan pastikan status ok pada database yang dikonfigurasi melalui DB_*.
+- local_redis: panggil redis_ping dan pastikan status PONG pada backend REDIS_* yang dikonfigurasi.
 
 Balas hanya dua bullet, urutan dan teks wajib:
 
@@ -17,6 +17,7 @@ Balas hanya dua bullet, urutan dan teks wajib:
 
 Pilih satu kata status untuk setiap baris, jangan cetak literal pilihan berhasil / gagal.
 Tools tidak tersedia, koneksi gagal, hasil error, atau backend tidak cocok berarti gagal untuk koneksi itu. Tetap cek koneksi satunya.
+Nama local_postgres/local_redis menunjuk endpoint MCP lokal, bukan jaminan backend database lokal; backend mengikuti DB_*/REDIS_* pada environment service MCP. Jangan mengklaim lokal/cloud hanya berdasarkan nama tool atau nama database.
 Jangan memakai psql, redis-cli, docker exec, terminal HTTP, make mcp-ping, status container, hasil lama, atau MCP database remote (misalnya kartini) sebagai pengganti bukti bahwa tools MCP lokal tersedia dan berhasil pada sesi AI ini.
 make mcp-ping adalah diagnostik protokol dari client terpisah; lulusnya perintah itu tidak membuktikan tools sudah dimuat di sesi AI.
 
@@ -69,3 +70,7 @@ Satu pekerjaan selesai hanya setelah kode dan dokumentasinya sesuai:
 - Jangan mengklaim tes/integrasi berhasil tanpa menjalankannya. Bedakan kompilasi, tes, dan koneksi layanan nyata.
 - Laporkan hasil, dokumentasi yang diperbarui, dan keterbatasan verifikasi dalam Bahasa Indonesia kecuali diminta lain.
 - Jika ada pekerjaan belum selesai, catat keadaan konkret dan langkah lanjut di dokumen terkait; jangan menyimpan asumsi sebagai fakta.
+
+Konfigurasi Compose memakai key utama APP_PORT/DB_*/REDIS_* dengan fallback bawaan; jangan menambah LOCAL_* kembali. API dan MCP mengikuti target utama, tetapi migration/seed selalu menuju host postgres lokal dengan port/kredensial/nama DB_* utama.
+
+make setup memilih bootstrap hanya jika DB_HOST efektif adalah postgres. Untuk host eksternal/cloud, lewati bootstrap lokal dan jalankan API/MCP dengan --no-deps. MCP tidak boleh bergantung pada seed/migrate lokal. Jangan menjalankan migrasi ke cloud sebagai perbaikan koneksi MCP.

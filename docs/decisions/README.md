@@ -3,6 +3,7 @@
 ADR yang tersedia:
 
 - [0001 — Fondasi CRUD](0001-crud-foundation.md)
+- [0002 — Startup cloud](0002-cloud-startup.md)
 
 Buat ADR ketika keputusan penting memiliki beberapa alternatif
 atau akan sulit dibalik, bukan untuk setiap perubahan kecil.

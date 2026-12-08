@@ -33,4 +33,8 @@ Buat docs/<nama-fitur>.md ketika ada fitur: tujuan, input/output, aturan bisnis,
 model/relasi data, transaksi, Redis bila dipakai, kegagalan, verifikasi, dan batasan.
 Tambahkan ke docs/README.md; perbarui API/data/arsitektur bila terdampak.
 
+Untuk perubahan konfigurasi MCP, jalankan unit test cmd/mcp-server (TLS, kredensial dan konfigurasi tidak valid) serta `python3 scripts/test_compose_mcp.py` untuk default Compose, port utama, kesamaan env API/MCP, dan isolasi host bootstrap lokal. Jalankan `python3 scripts/test_local_migration_status.py` untuk memastikan status memakai URL lokal hasil Compose tanpa interpolasi secret ke shell. Validasi Compose memakai env sintetis tanpa mencetak konfigurasi berkredensial. Jangan menjalankan migration/seed ke cloud untuk memverifikasi MCP.
+
+Untuk perubahan pemilihan startup lokal/cloud, jalankan `python3 scripts/test_setup_stack.py`: bootstrap hanya boleh dijalankan untuk DB_HOST=postgres, target lain tidak boleh menjalankan seed/migrate, dan API/MCP harus memakai --no-deps. Tes Compose memastikan kedua MCP tidak memiliki dependency bootstrap.
+
 Untuk perubahan MCP, jalankan python3 scripts/test_configure_mcp.py dan tes protokol opt-in pada database uji/Redis lokal sesuai docs/mcp.md. make mcp-ping hanya membuktikan client diagnostik, bukan koneksi tools sesi AI.

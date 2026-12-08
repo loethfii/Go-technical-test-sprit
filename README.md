@@ -20,8 +20,8 @@ This runs `docker compose up -d --build --wait` and automatically:
 5. Generates project MCP profiles, registers missing local endpoints in Codex when its CLI is available, and tests both MCP tools using a separate protocol client.
 
 You do **not** need to run migrations, create an admin, or run `make run` separately for this Docker setup.
-Running `docker compose up --build` directly starts the services and database initialization with attached logs; run `make mcp-config` and `make mcp-ping` separately for client registration and protocol diagnostics. `make setup` includes those steps automatically.
-The existing remote `DB_HOST`/`DB_*` settings in `.env` are not used by Compose: the container database host is always the local `postgres` service.
+Running `docker compose up --build` directly starts the services and database initialization with attached logs; run `make mcp-config` and `make mcp-ping` separately for client registration and protocol diagnostics. `make setup` includes those steps automatically. Use `make setup` for cloud targets: it skips local migration/seeding when DB_HOST is not postgres and starts API/MCP with --no-deps. A raw docker compose up of all services still includes the local bootstrap and is not the cloud startup workflow.
+Migrations and seed always target the local Compose postgres service using the main DB_* port/credentials/database settings. The API and MCP adapters follow `DB_*`/`REDIS_*` from `.env` or the shell, so they can read cloud backends. Set SSL/TLS as required by your provider; run `make mcp-up` after changes to rebuild/recreate only MCP, without migrations or seeding. See [MCP configuration](docs/mcp.md) for defaults and container networking.
 
 The API is available at **http://localhost:3000/api/v1**. Log in with `POST /api/v1/auth/login`:
 
@@ -41,13 +41,13 @@ If an unrelated account already owns a demo email (or another row owns a demo un
 | Service | Host address | Credentials / database |
 | --- | --- | --- |
 | API | localhost:3000 | Demo accounts above |
-| PostgreSQL | localhost:5433 | User postgres, password postgres, database meeting_room_booking, SSL disabled |
-| Redis | localhost:6380 | No password, database 0 |
+| PostgreSQL | localhost:5432 | User postgres, password postgres, database meeting_room_booking, SSL disabled |
+| Redis | localhost:6379 | No password, database 0 |
 | PostgreSQL MCP | http://127.0.0.1:8081/mcp | local_postgres |
 | Redis MCP | http://127.0.0.1:8082/mcp | local_redis |
 
-Ports bind to localhost. Containers use postgres:5432 and redis:6379 internally.
-You can override `LOCAL_APP_PORT`, `LOCAL_DB_PORT`, `LOCAL_REDIS_PORT`, `LOCAL_DB_USER`, `LOCAL_DB_PASSWORD`, and `LOCAL_DB_NAME` through `.env` or your shell. MCP ports use `LOCAL_MCP_POSTGRES_PORT` (8081) and `LOCAL_MCP_REDIS_PORT` (8082).
+Ports bind to localhost. API/MCP containers use the configured DB_*/REDIS_* targets; without env they default to postgres:5432 and redis:6379. Bootstrap always targets local postgres.
+Use only `APP_PORT`, `DB_*`, and `REDIS_*` in `.env` or your shell. Main port keys control both local server ports and host mappings. With no env, the defaults above apply. MCP ports are fixed at 8081/8082; there are no LOCAL_* settings.
 Use URL-safe local database credentials because the Atlas connection URL interpolates them directly.
 Existing `.env` is preserved; copying it is optional for Compose. Compose uses `JWT_SECRET` from the environment/`.env` when provided, otherwise a public local-only development signing key. Set a private random secret for any non-demo deployment.
 
@@ -65,7 +65,7 @@ make down                    # Stop services; keep local data
 ## Local MCP connections and the `ping` prompt
 
 `make setup` starts two project MCP adapters built with the official Go MCP SDK. These are project adapters, not the separate official Redis MCP distribution.
-They connect only to the local Compose services, use Streamable HTTP, and are published on localhost:
+They connect to the DB_*/REDIS_* backends configured in the environment (local or cloud), use Streamable HTTP, and are published on localhost:
 
 - `local_postgres`: `http://127.0.0.1:8081/mcp` — tools `postgres_ping`, `postgres_schema`, `postgres_query`.
 - `local_redis`: `http://127.0.0.1:8082/mcp` — tools `redis_ping`, `redis_scan`, `redis_get`.
@@ -84,7 +84,7 @@ Setup prepares client profiles without deleting unrelated MCP entries:
 When the Codex CLI is installed, setup also registers missing `local_postgres` / `local_redis` endpoints in its user configuration if project entries are not already loaded. Existing conflicting/custom connections are not silently replaced. Other clients consume their project profiles according to their own settings.
 **A running AI session may still require a reload/new session, project trust, or connection approval before the tools become available. Compose cannot force tools into a session that has already loaded its tool list.** The client must run on the same host or have these ports forwarded.
 
-After loading the connections, send the AI exactly **`ping`** or **`ping!`**. The repository's AGENTS.md requires live local MCP tool calls and exactly these two response lines, selecting one status per service:
+After loading the connections, send the AI exactly **`ping`** or **`ping!`**. The repository's AGENTS.md requires live project MCP tool calls and exactly these two response lines, selecting one status per service:
 
 ```text
 - mcp postgres berhasil
@@ -92,7 +92,7 @@ After loading the connections, send the AI exactly **`ping`** or **`ping!`**. Th
 ```
 
 If a tool is unavailable in that AI session, the connection fails, or the MCP tool returns an error, its line must end with **`gagal`** instead. Each service is tested independently.
-The AI must not substitute `psql`, `redis-cli`, Docker status, terminal HTTP checks, old results, or a cloud database MCP for evidence that its local MCP tools work.
+The AI must not substitute `psql`, `redis-cli`, Docker status, terminal HTTP checks, old results, or another database MCP for evidence that these project MCP tools work. The local_* names identify the client endpoints, not the backend location.
 `make mcp-ping` is a separate protocol diagnostic: it can prove the servers/tools work, but cannot prove the current AI session has loaded them.
 
 See the [MCP setup and troubleshooting guide](docs/mcp.md). Backend database pings and HTTP health checks alone are not reported as an AI MCP connection.
@@ -103,7 +103,7 @@ See the [MCP setup and troubleshooting guide](docs/mcp.md). Backend database pin
 
 1. Install Go 1.26.2 and copy `.env.example` to `.env` only if needed.
 2. Set connection values and a random `JWT_SECRET` of at least 32 bytes (for example, `openssl rand -hex 32`).
-3. If using the Compose database from the host, set DB_HOST=localhost, DB_PORT=5433, DB_NAME=meeting_room_booking, DB_USER=postgres, DB_PASSWORD=postgres, DB_SSLMODE=disable, REDIS_HOST=localhost and REDIS_PORT=6380. Adjust overridden local values as needed.
+3. If using the Compose database from the host, set DB_HOST=localhost, DB_PORT=5432, DB_NAME=meeting_room_booking, DB_USER=postgres, DB_PASSWORD=postgres, DB_SSLMODE=disable, REDIS_HOST=localhost and REDIS_PORT=6379. Adjust overridden local values as needed.
 4. For an external database, create it first, then use `make init-atlas` (Linux amd64, once), `make migration-run`, and `make migration-status`.
 5. To provision a new admin outside the local demo, set ADMIN_NAME/ADMIN_EMAIL/ADMIN_PASSWORD and run `make create-admin`. It never promotes/overwrites an existing email.
 6. Run `make run`. Stop with Ctrl+C. Stop the Docker API or use another APP_PORT if port 3000 is occupied.

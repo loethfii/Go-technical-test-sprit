@@ -1,4 +1,4 @@
-// Package localmcp exposes local development data through the MCP Streamable HTTP protocol.
+// Package localmcp exposes configured PostgreSQL and Redis data through the MCP Streamable HTTP protocol.
 package localmcp
 
 import (
@@ -23,7 +23,7 @@ type RedisPing struct {
 	Status string `json:"status"`
 }
 type QueryInput struct {
-	SQL   string `json:"sql" jsonschema:"A single read-only SQL statement against the local PostgreSQL database"`
+	SQL   string `json:"sql" jsonschema:"A single read-only SQL statement against the configured PostgreSQL database"`
 	Limit int    `json:"limit,omitempty" jsonschema:"Maximum returned rows, default 100, maximum 1000"`
 }
 type QueryResult struct {
@@ -48,13 +48,13 @@ func query(ctx context.Context, db *sql.DB, in QueryInput) (QueryResult, error) 
 	defer cancel()
 	tx, err := db.BeginTx(ctx, &sql.TxOptions{ReadOnly: true})
 	if err != nil {
-		return out, errors.New("local PostgreSQL is unavailable")
+		return out, errors.New("configured PostgreSQL is unavailable")
 	}
 	defer tx.Rollback()
 	// Start a query before accepting user SQL: PostgreSQL then forbids switching the transaction to read-write.
 	var one int
 	if err := tx.QueryRowContext(ctx, "SELECT 1").Scan(&one); err != nil {
-		return out, errors.New("local PostgreSQL is unavailable")
+		return out, errors.New("configured PostgreSQL is unavailable")
 	}
 	rows, err := tx.QueryContext(ctx, in.SQL)
 	if err != nil {
@@ -97,21 +97,21 @@ func query(ctx context.Context, db *sql.DB, in QueryInput) (QueryResult, error) 
 
 func PostgresServer(db *sql.DB) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "local_postgres", Version: "1.0.0"}, nil)
-	mcp.AddTool(server, &mcp.Tool{Name: "postgres_ping", Description: "Verify the local Compose PostgreSQL connection and return database/schema identity", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, PostgresPing, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "postgres_ping", Description: "Verify the configured PostgreSQL connection and return database/schema identity", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, PostgresPing, error) {
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		out := PostgresPing{Status: "ok"}
 		err := db.QueryRowContext(ctx, "SELECT current_database(), current_schema()").Scan(&out.Database, &out.Schema)
 		if err != nil {
-			return nil, PostgresPing{}, errors.New("local PostgreSQL ping failed")
+			return nil, PostgresPing{}, errors.New("configured PostgreSQL ping failed")
 		}
 		return nil, out, nil
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "postgres_query", Description: "Run bounded read-only SQL against local PostgreSQL; writes are rejected by a read-only transaction", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in QueryInput) (*mcp.CallToolResult, QueryResult, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "postgres_query", Description: "Run bounded read-only SQL against configured PostgreSQL; writes are rejected by a read-only transaction", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in QueryInput) (*mcp.CallToolResult, QueryResult, error) {
 		out, err := query(ctx, db, in)
 		return nil, out, err
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "postgres_schema", Description: "Inspect columns of tables in the current local PostgreSQL schema", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, QueryResult, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "postgres_schema", Description: "Inspect columns of tables in the current configured PostgreSQL schema", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, QueryResult, error) {
 		out, err := query(ctx, db, QueryInput{SQL: "SELECT table_name, column_name, data_type, is_nullable FROM information_schema.columns WHERE table_schema = current_schema() ORDER BY table_name, ordinal_position", Limit: 1000})
 		return nil, out, err
 	})
@@ -136,16 +136,16 @@ type KeyResult struct {
 
 func RedisServer(client *redis.Client) *mcp.Server {
 	server := mcp.NewServer(&mcp.Implementation{Name: "local_redis", Version: "1.0.0"}, nil)
-	mcp.AddTool(server, &mcp.Tool{Name: "redis_ping", Description: "Verify the local Compose Redis connection; success returns PONG", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, RedisPing, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "redis_ping", Description: "Verify the configured Redis connection; success returns PONG", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, _ Empty) (*mcp.CallToolResult, RedisPing, error) {
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		result, err := client.Ping(ctx).Result()
 		if err != nil {
-			return nil, RedisPing{}, errors.New("local Redis ping failed")
+			return nil, RedisPing{}, errors.New("configured Redis ping failed")
 		}
 		return nil, RedisPing{Status: result}, nil
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "redis_scan", Description: "Read a cursor-based page of local Redis key names (SCAN, not KEYS)", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in ScanInput) (*mcp.CallToolResult, ScanResult, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "redis_scan", Description: "Read a cursor-based page of configured Redis key names (SCAN, not KEYS)", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in ScanInput) (*mcp.CallToolResult, ScanResult, error) {
 		ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 		defer cancel()
 		if in.Pattern == "" {
@@ -153,14 +153,14 @@ func RedisServer(client *redis.Client) *mcp.Server {
 		}
 		keys, cursor, err := client.Scan(ctx, in.Cursor, in.Pattern, 100).Result()
 		if err != nil {
-			return nil, ScanResult{}, errors.New("local Redis scan failed")
+			return nil, ScanResult{}, errors.New("configured Redis scan failed")
 		}
 		if keys == nil {
 			keys = []string{}
 		}
 		return nil, ScanResult{Cursor: cursor, Keys: keys}, nil
 	})
-	mcp.AddTool(server, &mcp.Tool{Name: "redis_get", Description: "Read a local Redis string value; missing keys return found=false", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in KeyInput) (*mcp.CallToolResult, KeyResult, error) {
+	mcp.AddTool(server, &mcp.Tool{Name: "redis_get", Description: "Read a configured Redis string value; missing keys return found=false", Annotations: &mcp.ToolAnnotations{ReadOnlyHint: true}}, func(ctx context.Context, _ *mcp.CallToolRequest, in KeyInput) (*mcp.CallToolResult, KeyResult, error) {
 		if in.Key == "" {
 			return nil, KeyResult{}, errors.New("key is required")
 		}
@@ -171,7 +171,7 @@ func RedisServer(client *redis.Client) *mcp.Server {
 			return nil, KeyResult{Found: false}, nil
 		}
 		if err != nil {
-			return nil, KeyResult{}, errors.New("local Redis get failed; key must hold a string")
+			return nil, KeyResult{}, errors.New("configured Redis get failed; key must hold a string")
 		}
 		return nil, KeyResult{Found: true, Value: value}, nil
 	})

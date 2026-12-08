@@ -24,22 +24,23 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 
 | Variabel | Arti / perilaku |
 | --- | --- |
-| APP_PORT | Port Fiber; default kode 3000 |
+| APP_PORT | Port Fiber dan mapping host/container Compose; default 3000 |
 | JWT_SECRET | Wajib, secret acak minimal 32 byte untuk JWT HS256 |
 | JWT_TTL_MINUTES | Masa berlaku token: default 60, rentang 1–10080 |
 | ADMIN_NAME, ADMIN_EMAIL, ADMIN_PASSWORD | Hanya dipakai CLI make create-admin; tidak dipakai startup aplikasi |
-| LOCAL_APP_PORT, LOCAL_DB_PORT, LOCAL_REDIS_PORT | Port host Compose; default 3000/5433/6380 |
-| LOCAL_DB_USER, LOCAL_DB_PASSWORD, LOCAL_DB_NAME | Database Compose; default postgres/postgres/meeting_room_booking |
-| LOCAL_MCP_POSTGRES_PORT, LOCAL_MCP_REDIS_PORT | Port MCP localhost; default 8081/8082 |
-| DB_HOST, DB_PORT | Host dan port PostgreSQL; wajib diisi |
-| DB_USER, DB_PASSWORD, DB_NAME | Kredensial dan nama database |
+| DB_HOST, DB_PORT | Target PostgreSQL API/MCP; default Compose postgres:5432. DB_PORT juga port server/mapping PostgreSQL lokal |
+| DB_USER, DB_PASSWORD, DB_NAME | Kredensial/nama database API/MCP dan bootstrap PostgreSQL lokal; default Compose postgres/postgres/meeting_room_booking |
 | DB_SSLMODE | Default kode require; contoh lokal disable |
-| REDIS_HOST, REDIS_PORT | Host dan port Redis; wajib diisi untuk koneksi yang benar |
+| REDIS_HOST, REDIS_PORT | Target Redis API/MCP; default Compose redis:6379. REDIS_PORT juga port server/mapping Redis lokal |
 | REDIS_USERNAME, REDIS_PASSWORD | Opsional, sesuai server |
 | REDIS_DB | Indeks database; kosong/tidak valid menjadi 0 |
 | REDIS_TLS | TLS hanya aktif jika nilainya persis true; sertifikat dan hostname diverifikasi |
 
 .env.example adalah daftar konfigurasi yang perlu diselaraskan saat menambah variabel.
+
+MCP membaca DB_* dan REDIS_* yang sama. Compose meneruskannya secara eksplisit ke API dan MCP; nilai kosong/tidak diisi memakai fallback yang dijelaskan di [MCP](mcp.md). MCP menolak REDIS_DB negatif/tidak valid, port Redis di luar 1–65535, dan REDIS_TLS selain true/false. Ini lebih ketat daripada fallback Redis pada API.
+
+Setelah mengubah env, jalankan `make mcp-up`: hanya MCP yang dibangun/dibuat ulang, tanpa migration/seed. Tidak perlu make down. Restart biasa tidak memperbarui environment container. Untuk cloud, isi DB_SSLMODE sesuai provider (require/verify-full) serta REDIS_TLS=true bila diwajibkan; jaringan dan ACL provider harus mengizinkan koneksi dari container. Jangan memakai localhost untuk menunjuk service lain dari dalam container.
 
 ## Docker lokal (rekomendasi untuk demo)
 
@@ -47,13 +48,13 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 make setup
 ```
 
-Perintah ini menjalankan docker compose up -d --build --wait: PostgreSQL/Redis lokal sehat → Atlas migration sukses → seed demo sukses → API dan server MCP. Setelah itu profil client MCP dikonfigurasi dan kedua tools ping diuji oleh client diagnostik.
-Database remote dari DB_* pada .env tidak dipakai Compose. Tidak perlu make migration-run atau make create-admin untuk stack lokal.
+Perintah ini membaca target efektif dari Compose. DB_HOST=postgres menjalankan PostgreSQL lokal → Atlas migration → seed sebelum API; host lain melewati bootstrap lokal sepenuhnya. REDIS_HOST=redis menyalakan Redis lokal bila diperlukan. API/MCP dijalankan dengan --no-deps, lalu profil client disiapkan dan tool ping diuji oleh client diagnostik. Server MCP tidak bergantung pada migration/seed. Gunakan make setup untuk startup cloud; docker compose up seluruh service tetap menyertakan bootstrap lokal.
+API dan MCP mengikuti DB_*/REDIS_* dari .env/environment, termasuk target cloud. Job migrate/seed selalu memakai host postgres lokal, DB_PORT dan kredensial/nama dari DB_* dengan SSL disable; tidak menjalankan migrasi/seed ke DB_HOST cloud. Login/fixture demo hanya tersedia pada backend lokal yang diinisialisasi, bukan otomatis pada cloud.
 Login demo: admin@example.com / Admin123! (ADMIN), user@example.com / User123! (USER).
 Ada satu row contoh pada kelima tabel lainnya. Seed memakai UUID tetap, satu transaksi, dan tidak menimpa data saat rerun.
 
-API: localhost:3000/api/v1. PostgreSQL: localhost:5433 (postgres/postgres, database meeting_room_booking). Redis: localhost:6380 (tanpa password).
-Ubah LOCAL_APP_PORT/LOCAL_DB_PORT/LOCAL_REDIS_PORT bila port dipakai layanan lain.
+Tanpa env: API localhost:3000/api/v1, PostgreSQL localhost:5432 (postgres/postgres, meeting_room_booking), Redis localhost:6379 (tanpa password). Port host dan server lokal mengikuti APP_PORT/DB_PORT/REDIS_PORT bila diisi. MCP tetap localhost:8081/8082; tidak ada key LOCAL_*.
+Perubahan DB_USER/DB_PASSWORD/DB_NAME tidak mengubah kredensial/database di volume PostgreSQL yang sudah ada. Jangan menghapus volume untuk menerapkan konfigurasi. Sesuaikan akun/database volume secara eksplisit bila hendak menjalankan bootstrap kembali; make mcp-up tidak menyentuh volume tersebut.
 Compose memakai JWT_SECRET dari .env jika tersedia; fallback hanya key demo publik. Host make run tetap membutuhkan secret sendiri.
 Data bertahan dalam named volume. make down menghentikan stack tanpa menghapus datanya.
 

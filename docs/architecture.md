@@ -2,9 +2,9 @@
 
 ## Bootstrap Compose lokal
 
-make setup menjalankan PostgreSQL/Redis sehat, job Atlas migrate, job seed, lalu API. Dependency service_completed_successfully mencegah API mulai jika migrasi atau seed gagal.
-Koneksi database/Redis pada container ditetapkan ke service lokal; .env remote tetap digunakan hanya oleh workflow host. Named volume mempertahankan data.
-Service mcp-postgres/mcp-redis mengekspos adapter read-only dengan SDK resmi MCP Go melalui Streamable HTTP. make setup membuat profil client dan melakukan pemeriksaan tool dari client diagnostik.
+make setup membaca konfigurasi efektif Compose melalui scripts/setup_stack.py. Hanya DB_HOST=postgres yang menyalakan bootstrap PostgreSQL lokal (migrate lalu seed); semua host lain melewati bootstrap. Redis lokal hanya dinyalakan bila REDIS_HOST=redis. Setelah backend yang dibutuhkan siap, API/MCP dijalankan dengan --no-deps agar dependency lokal tidak ikut berjalan saat target cloud. Dependency API di Compose tetap menjaga urutan bootstrap untuk workflow Compose lokal langsung; server MCP tidak memiliki dependency pada seed/migrate/Redis lokal.
+API dan MCP menerima DB_*/REDIS_* dari .env/environment dan dapat mengakses cloud. Tanpa env, Compose memakai postgres/redis lokal. Job migrate/seed selalu menuju postgres lokal, memakai port/kredensial/nama dari DB_*; named volume mempertahankan data lokal. APP_PORT/DB_PORT/REDIS_PORT dipakai juga untuk port server dan mapping host lokal. Tidak ada key LOCAL_*; endpoint MCP tetap 8081/8082.
+Service mcp-postgres/mcp-redis mengekspos adapter read-only dengan SDK resmi MCP Go melalui Streamable HTTP. make setup membuat profil client dan melakukan pemeriksaan tool dari client diagnostik. make mcp-up membangun dan membuat ulang hanya service MCP tanpa menjalankan dependency migrate/seed; environment dibaca saat startup, bukan hot reload.
 Seed demo satu transaksi menggunakan UUID tetap dan ON CONFLICT(id) DO NOTHING. Akun/fixture lama tidak diperbarui atau dipromosikan.
 Lihat [Docker lokal](local-docker.md) untuk akun, port, dan cara menjalankan ulang.
 

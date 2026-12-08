@@ -1,0 +1,51 @@
+DB_SSLMODE ?= require
+
+# Load env variables
+-include .env
+
+DB_URL ?= postgres://$(DB_USER):$(DB_PASSWORD)@$(DB_HOST):$(DB_PORT)/$(DB_NAME)?sslmode=$(DB_SSLMODE)&search_path=public
+
+# TypeORM style: Install Atlas CLI locally
+init-atlas:
+	mkdir -p bin
+	wget https://release.ariga.io/atlas/atlas-linux-amd64-latest -O bin/atlas
+	chmod +x bin/atlas
+	echo "Atlas berhasil diinstal di folder lokal bin/"
+
+# TypeORM style: Generate migration (diff)
+migration-generate:
+	@if [ -z "$(name)" ]; then echo "name is undefined. Usage: make migration-generate name=my_migration"; exit 1; fi
+	./bin/atlas migrate diff $(name) \
+		--dir "file://ent/migrate/migrations" \
+		--to "ent://ent/schema" \
+		--dev-url "docker://postgres/15/dev"
+
+migration-create:
+	@if [ -z "$(name)" ]; then echo "name is undefined. Usage: make migration-create name=my_migration"; exit 1; fi
+	./bin/atlas migrate new $(name) \
+		--dir "file://ent/migrate/migrations"
+
+# TypeORM style: Run migrations
+migration-run:
+	./bin/atlas migrate apply \
+		--dir "file://ent/migrate/migrations" \
+		--url "$(DB_URL)"
+
+
+# Generate Ent GO
+ent-gen:
+	go generate ./ent
+
+
+
+
+# 	go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert ./ent/schema
+
+.PHONY: docs-check docs-check-changes
+
+docs-check:
+	python3 scripts/check_docs.py
+
+docs-check-changes:
+	@if [ -z "$(BASE)" ]; then echo "Usage: make docs-check-changes BASE=<commit-dasar>"; exit 1; fi
+	python3 scripts/check_docs.py --base "$(BASE)"

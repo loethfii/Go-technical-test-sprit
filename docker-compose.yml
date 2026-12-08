@@ -1,0 +1,26 @@
+services:
+  app:
+    build: .
+    container_name: user-management-app
+    ports:
+      - "3000:3000"
+    env_file:
+      - .env
+    restart: always
+
+# Jika nanti Anda ingin menggunakan PostgreSQL lokal di Docker, 
+# Anda bisa menambahkan service db di sini:
+#
+#   db:
+#     image: postgres:15-alpine
+#     environment:
+#       POSTGRES_USER: ${DB_USER}
+#       POSTGRES_PASSWORD: ${DB_PASSWORD}
+#       POSTGRES_DB: ${DB_NAME}
+#     ports:
+#       - "5432:5432"
+#     volumes:
+#       - pgdata:/var/lib/postgresql/data
+#
+# volumes:
+#   pgdata:

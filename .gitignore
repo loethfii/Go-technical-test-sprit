@@ -1,0 +1,39 @@
+# Binaries
+bin/
+main
+user-management-go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Dependency directories (remove the slash if you want to check them in)
+vendor/
+
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# IDEs and Editors
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS specific files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Docker
+.docker/
+
+# Ent temporary files (if any)
+# ent/schema/*.go are usually committed, but some generated may be ignored 
+# depending on team preference. Usually we commit 'ent/' folder in Ent.

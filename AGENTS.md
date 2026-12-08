@@ -1,0 +1,52 @@
+# Panduan kerja AI
+
+Berlaku untuk seluruh repository. Baca berkas ini sebelum mengubah proyek.
+Instruksi ini merupakan konteks proyek, bukan pelatihan model permanen.
+
+## Mulai di sini
+
+1. Baca [indeks dokumentasi](docs/README.md), [arsitektur](docs/architecture.md), dan [alur kerja](docs/workflow.md).
+2. Baca dokumen fitur yang akan diubah serta [catatan perubahan](docs/CHANGELOG.md).
+3. Periksa kode aktual. Jika dokumentasi berbeda dengan kode, laporkan dan perbaiki dokumentasi berdasarkan bukti.
+4. Kerjakan permintaan pengguna tanpa mengembalikan fitur aplikasi lama yang sudah dihapus.
+
+## Kondisi dan batas proyek
+
+- Stack: Go 1.26.2, Fiber v2, Ent, PostgreSQL melalui pgx, Redis v9, Docker, Atlas.
+- Modul saat ini bernama `user-management-go`; nama ini bukan bukti bahwa fitur user management tersedia.
+- Proyek adalah kerangka kosong: tidak ada endpoint, entitas bisnis, autentikasi, atau migrasi bisnis.
+- Pertahankan struktur folder dan stack, kecuali pengguna meminta perubahan.
+- Folder bernama domain lama hanya placeholder; jangan menyimpulkan fitur tersedia dari nama folder.
+- Sumber schema adalah `ent/schema`. Jangan mengedit kode hasil generate Ent secara manual.
+- Database memakai driver SQL Ent sampai schema pertama dibuat. Ikuti docs/data.md saat menambah entitas.
+- Jangan menjalankan migrasi ke database bersama/produksi atau menghapus data tanpa instruksi pengguna.
+- Jangan memasukkan secret, isi `.env`, token, atau data pribadi ke dokumentasi/log/repository.
+
+## Setiap perubahan wajib memperbarui dokumentasi
+
+Satu pekerjaan selesai hanya setelah kode dan dokumentasinya sesuai:
+
+1. Perbarui dokumen topik di `docs/` dalam perubahan yang sama. Dokumentasikan perilaku akhir, alasan, dan batasannya.
+2. Tambahkan entri ke bagian `Unreleased` di `docs/CHANGELOG.md`: apa yang berubah, alasan, verifikasi, dan keterbatasan.
+3. Perubahan endpoint: perbarui docs/api.md. Schema/migrasi/Redis: docs/data.md. Environment/Docker: docs/setup.md.
+4. Perubahan alur lintas komponen: docs/architecture.md. Cara kerja/check: docs/workflow.md. Keputusan arsitektur penting: tambahkan ADR di docs/decisions/.
+5. Perubahan aturan AI: perbarui AGENTS.md dan adapter yang relevan; catat di docs/ai-guide.md.
+6. Jika tidak ada perilaku yang berubah, tulis alasan dampak dokumentasi nihil di entri changelog. Jangan mengarang perubahan atau mengubah tanggal saja.
+7. Tambahkan tautan dokumen baru ke docs/README.md. Hapus informasi usang, jangan hanya menumpuk catatan.
+
+## Pola implementasi
+
+- Alur yang dituju: routes → middleware → handler → service → repository → Ent/PostgreSQL.
+- Handler menangani HTTP/validasi input, service menangani aturan bisnis, repository menangani akses data.
+- DTO memuat kontrak request/response. Jangan memasukkan logika bisnis ke routes atau DTO.
+- Baca pola yang sudah ada sebelum menambah abstraksi/dependensi. Jangan menambah fitur yang belum diminta.
+- Beri komentar pada alasan yang tidak jelas dari kode. Untuk fitur baru, dokumentasikan input, output, aturan, efek samping, kasus gagal, dan cara verifikasinya.
+
+## Verifikasi dan serah terima
+
+- Jalankan gofmt pada kode Go yang berubah dan pengujian yang relevan; default `go test ./...`.
+- Jalankan `make docs-check` untuk memeriksa tautan lokal dokumentasi.
+- Jika ada repository Git, sebelum commit jalankan `make docs-check-changes BASE=<commit-dasar>`; commit-dasar harus menunjuk keadaan sebelum pekerjaan.
+- Jangan mengklaim tes/integrasi berhasil tanpa menjalankannya. Bedakan kompilasi, tes, dan koneksi layanan nyata.
+- Laporkan hasil, dokumentasi yang diperbarui, dan keterbatasan verifikasi dalam Bahasa Indonesia kecuali diminta lain.
+- Jika ada pekerjaan belum selesai, catat keadaan konkret dan langkah lanjut di dokumen terkait; jangan menyimpan asumsi sebagai fakta.

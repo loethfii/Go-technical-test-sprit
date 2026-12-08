@@ -1,0 +1,34 @@
+# Alur pengerjaan
+
+1. Baca AGENTS.md dan dokumentasi topik. Pastikan keadaan aktual kode sebelum mengubahnya.
+2. Tentukan perilaku dan acceptance criteria dari permintaan pengguna.
+3. Implementasikan perubahan pada layer yang tepat. Tambahkan tes untuk aturan bisnis atau regresi yang berarti.
+4. Perbarui dokumen topik dan docs/CHANGELOG.md dalam perubahan yang sama.
+5. Jalankan gofmt bila mengubah Go, pemeriksaan yang relevan, dan `make docs-check`.
+6. Dengan Git tersedia, jalankan `make docs-check-changes BASE=<commit-dasar>` sebelum commit.
+7. Laporkan hasil dan keterbatasan verifikasi secara jujur.
+
+## Pemeriksaan otomatis
+
+`make docs-check` memeriksa tautan berkas lokal dalam dokumentasi/instruksi.
+`make docs-check-changes BASE=<commit-dasar>` juga memeriksa diff sejak commit dasar, termasuk perubahan lokal dan file untracked:
+setiap perubahan harus mencakup docs/CHANGELOG.md; perubahan di luar docs/ juga harus mengubah dokumen topik di docs/ selain changelog.
+Tidak cukup mengubah timestamp: isi dokumentasi tetap harus ditinjau manusia/AI.
+
+Workflow GitHub Actions Documentation memeriksa pull request dengan commit dasar PR.
+Pemeriksaan ini baru berjalan setelah repository berada di GitHub dan Actions aktif.
+Untuk wajib sebelum merge, maintainer perlu menjadikan job Documentation / docs sebagai required status check pada branch protection/ruleset.
+Instruksi AI dan CI tidak menjamin setiap tool selalu patuh atau bahwa teks dokumentasi akurat; review tetap diperlukan.
+Salinan workspace saat pembuatan dokumentasi ini belum memiliki repository Git valid sehingga diff terhadap riwayat proyek belum dapat diperiksa.
+
+## Format catatan perubahan
+
+Pada Unreleased, tulis perubahan dan alasan, dokumen terkait, verifikasi yang benar-benar dijalankan,
+serta pekerjaan/batasan yang tersisa. Jangan menyimpan isi percakapan mentah sebagai riwayat.
+Untuk perubahan dokumentasi saja, catat topik yang diperbaiki dan bagaimana kebenarannya diperiksa.
+
+## Template fitur baru
+
+Buat docs/<nama-fitur>.md ketika ada fitur: tujuan, input/output, aturan bisnis, alur antar komponen,
+model/relasi data, transaksi, Redis bila dipakai, kegagalan, verifikasi, dan batasan.
+Tambahkan ke docs/README.md; perbarui API/data/arsitektur bila terdampak.

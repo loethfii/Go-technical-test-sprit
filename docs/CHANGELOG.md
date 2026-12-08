@@ -2,6 +2,26 @@
 
 ## Unreleased
 
+### 2026-12-09 — Memperbaiki MCP PostgreSQL cloud tertahan migration lokal
+
+- Diagnosis aktual: migrate lokal gagal autentikasi 28P01; seed, API dan MCP PostgreSQL tertahan created. Ini akibat dependency lokal, sebelum koneksi cloud dicoba.
+- Menghapus dependency kedua service MCP terhadap seed/Redis lokal. make setup kini memakai konfigurasi efektif Compose: bootstrap hanya untuk DB_HOST=postgres, Redis lokal hanya untuk REDIS_HOST=redis, dan API/MCP dijalankan dengan --no-deps. Tidak mengarahkan migration/seed ke cloud, mengubah credential volume, atau menghapus data.
+- Memperbarui panduan MCP/setup/Docker/data/arsitektur/workflow, README, AGENTS.md dan adapter AI; menambahkan ADR 0002. docker compose up seluruh service masih mencakup bootstrap lokal; make setup adalah jalur cloud otomatis.
+- Verifikasi: GOCACHE=/tmp/go-mcp-env-build-cache go test ./... lulus; tiga tes pemilihan startup, empat tes Compose, dua tes status migrasi dan lima tes profil MCP lulus. make docs-check, make docs-check-changes terhadap commit dasar bd754979ea122a7bbb50d0f22b844fa901c53b4d dan git diff --check lulus. make setup dengan env cloud aktif berhasil, melewati bootstrap lokal, menyalakan API/MCP, dan client diagnostik MCP menghasilkan PostgreSQL/Redis berhasil. Tidak ada migrasi/seed/data/volume yang diubah.
+- Batasan: tool local_postgres masih tidak tersedia pada sesi AI ini setelah perbaikan server, sehingga ping sesi PostgreSQL belum dapat diverifikasi. Tool Redis sesi aktif menghasilkan PONG. Muat ulang koneksi client/sesi lalu uji tool PostgreSQL kembali; keberhasilan diagnostik tidak disamakan dengan keberhasilan tool sesi. Bootstrap lokal diuji melalui regresi konfigurasi/pemilihan startup, tanpa menjalankan ulang migrasi pada volume lokal yang credential-nya berbeda.
+
+
+### 2026-12-09 — Konfigurasi utama untuk API, Docker dan MCP
+
+- Server MCP kini membaca DB_*/REDIS_* termasuk kredensial, DB_SSLMODE, REDIS_DB dan REDIS_TLS; binary host juga memuat .env tanpa menimpa environment proses. DSN PostgreSQL meng-encode karakter khusus dan error konfigurasi tidak membocorkan kredensial. Konfigurasi Redis tidak valid ditolak saat startup.
+- Menghapus seluruh key konfigurasi LOCAL_* dari .env.example, Compose dan Makefile. API dan MCP memakai APP_PORT/DB_*/REDIS_* yang sama; tanpa env dipakai default Compose. Port utama mengatur server lokal dan mapping host/container; MCP tetap 8081/8082. .env aktif diperiksa tanpa mencetak nilai dan sudah tidak mengandung assignment LOCAL_*; nilai utama dipertahankan.
+- Atlas migrate dan seed selalu menuju host postgres lokal memakai port/kredensial/nama DB_* utama, tanpa mengikuti DB_HOST cloud. Status migrasi lokal membaca URL hasil render Compose dan meneruskannya sebagai argumen proses, tanpa interpolasi secret ke shell. make mcp-up tetap hanya memperbarui MCP tanpa dependency atau menghapus volume.
+- Menyesuaikan deskripsi tool, README, docs MCP/setup/data/arsitektur/Docker/workflow dan panduan AI. Nama local_postgres/local_redis dipertahankan untuk kompatibilitas endpoint; AGENTS.md dan adapter menjelaskan backend dapat lokal/cloud sehingga nama tool/database bukan bukti lokasi backend.
+- Verifikasi: gofmt; GOCACHE=/tmp/go-mcp-env-build-cache go test ./... lulus (cache default sempat gagal menemukan package testmain); tiga tes Compose dengan env sintetis lulus untuk forwarding API/MCP, fallback lokal, port utama, password kosong dan isolasi host bootstrap; dua tes status migrasi lokal lulus untuk argumen URL tanpa shell dan penyembunyian output gagal; lima tes profil MCP Python lulus; make docs-check dan git diff --check lulus. Tes konfigurasi Go mencakup TLS, hostname verification, kredensial berkarakter khusus, default dan penolakan env tidak valid. Tes integrasi opt-in dilewati tanpa environment uji.
+- Penerapan: make mcp-up berhasil membangun dan membuat ulang hanya kedua container MCP, keduanya healthy; ping client diagnostik dan tools MCP sesi aktif sama-sama berhasil (PostgreSQL ok, Redis PONG). Target efektif kedua service berasal dari env eksternal/cloud, bukan host service Compose; kredensial/hostname tidak dicetak. Tidak ada migration/seed ke cloud.
+- Setelah penghapusan key LOCAL_*, konfigurasi diterapkan ulang dengan docker compose up --no-deps --force-recreate --wait app mcp-postgres mcp-redis. API berjalan dan kedua MCP healthy; tools MCP sesi aktif kembali menghasilkan PostgreSQL ok dan Redis PONG pada target env cloud. Tidak menjalankan ulang migration/seed, tidak mengganti konfigurasi container PostgreSQL/Redis yang sudah berjalan, dan tidak menghapus volume. Endpoint HTTP API belum diuji ulang dalam penerapan ini.
+- Batasan: env tidak hot reload dan perlu recreate service; Compose tidak otomatis memasang CA privat. SSL/TLS serta akses jaringan/ACL harus disesuaikan provider. Ping membuktikan koneksi, bukan pengujian semua query/ACL cloud. Volume PostgreSQL lama tidak otomatis mengikuti perubahan DB_USER/DB_PASSWORD/DB_NAME; tidak ada data/volume dihapus. Full setup dengan kredensial volume baru belum dijalankan.
+
 ### 2026-12-08 — MCP PostgreSQL/Redis lokal dan kontrak ping
 
 - Menambahkan adapter Streamable HTTP dengan SDK MCP Go resmi: tools PostgreSQL ping/schema/query read-only dan Redis ping/scan/get. Service Compose memakai backend lokal dengan port localhost 8081/8082 dan healthcheck.

@@ -7,4 +7,8 @@ Every change must include relevant documentation updates and an entry in docs/CH
 Use docs/workflow.md for implementation and verification. Do not claim checks were run without evidence.
 AGENTS.md is the shared policy; keep this adapter aligned with it.
 
-For an exact ping or ping! prompt, follow the two-line local MCP status contract in AGENTS.md. Only live local MCP tool results count; missing tools mean gagal. Never substitute terminal database access or a cloud MCP.
+For an exact ping or ping! prompt, follow the two-line project MCP status contract in AGENTS.md. Only live local_postgres/local_redis MCP tool results count; missing tools mean gagal. Their backends follow DB_*/REDIS_* and may be local or cloud. Never infer backend locality from server/database names or substitute terminal access or another MCP server.
+
+Konfigurasi Compose memakai key utama APP_PORT/DB_*/REDIS_* dengan fallback bawaan; jangan menambah LOCAL_* kembali. API dan MCP mengikuti target utama, tetapi migration/seed selalu menuju host postgres lokal dengan port/kredensial/nama DB_* utama.
+
+make setup memilih bootstrap hanya jika DB_HOST efektif adalah postgres. Untuk host eksternal/cloud, lewati bootstrap lokal dan jalankan API/MCP dengan --no-deps. MCP tidak boleh bergantung pada seed/migrate lokal. Jangan menjalankan migrasi ke cloud sebagai perbaikan koneksi MCP.

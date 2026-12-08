@@ -4,23 +4,41 @@ x-api-image: &api-image
   image: meeting-room-booking-local:dev
   build: .
 
+x-postgres-environment: &postgres-environment
+  DB_HOST: ${DB_HOST:-postgres}
+  DB_PORT: ${DB_PORT:-5432}
+  DB_USER: ${DB_USER:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD-postgres}
+  DB_NAME: ${DB_NAME:-meeting_room_booking}
+  DB_SSLMODE: ${DB_SSLMODE:-disable}
+
+x-redis-environment: &redis-environment
+  REDIS_HOST: ${REDIS_HOST:-redis}
+  REDIS_PORT: ${REDIS_PORT:-6379}
+  REDIS_USERNAME: ${REDIS_USERNAME:-}
+  REDIS_PASSWORD: ${REDIS_PASSWORD:-}
+  REDIS_DB: ${REDIS_DB:-0}
+  REDIS_TLS: ${REDIS_TLS:-false}
+
 x-local-database: &local-database
   DB_HOST: postgres
-  DB_PORT: "5432"
-  DB_USER: ${LOCAL_DB_USER:-postgres}
-  DB_PASSWORD: ${LOCAL_DB_PASSWORD:-postgres}
-  DB_NAME: ${LOCAL_DB_NAME:-meeting_room_booking}
+  DB_PORT: ${DB_PORT:-5432}
+  DB_USER: ${DB_USER:-postgres}
+  DB_PASSWORD: ${DB_PASSWORD-postgres}
+  DB_NAME: ${DB_NAME:-meeting_room_booking}
   DB_SSLMODE: disable
 
 services:
   postgres:
     image: postgres:16-alpine
+    command: ["postgres", "-p", "${DB_PORT:-5432}"]
     environment:
-      POSTGRES_USER: ${LOCAL_DB_USER:-postgres}
-      POSTGRES_PASSWORD: ${LOCAL_DB_PASSWORD:-postgres}
-      POSTGRES_DB: ${LOCAL_DB_NAME:-meeting_room_booking}
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD-postgres}
+      POSTGRES_DB: ${DB_NAME:-meeting_room_booking}
+      PGPORT: ${DB_PORT:-5432}
     ports:
-      - "127.0.0.1:${LOCAL_DB_PORT:-5433}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:${DB_PORT:-5432}"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -32,13 +50,13 @@ services:
 
   redis:
     image: redis:7-alpine
-    command: ["redis-server", "--appendonly", "yes"]
+    command: ["redis-server", "--appendonly", "yes", "--port", "${REDIS_PORT:-6379}"]
     ports:
-      - "127.0.0.1:${LOCAL_REDIS_PORT:-6380}:6379"
+      - "127.0.0.1:${REDIS_PORT:-6379}:${REDIS_PORT:-6379}"
     volumes:
       - redis_data:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-p", "${REDIS_PORT:-6379}", "ping"]
       interval: 2s
       timeout: 3s
       retries: 30
@@ -52,7 +70,7 @@ services:
       - --dir
       - file:///migrations
       - --url
-      - "postgres://${LOCAL_DB_USER:-postgres}:${LOCAL_DB_PASSWORD:-postgres}@postgres:5432/${LOCAL_DB_NAME:-meeting_room_booking}?sslmode=disable&search_path=public"
+      - "postgres://${DB_USER:-postgres}:${DB_PASSWORD-postgres}@postgres:${DB_PORT:-5432}/${DB_NAME:-meeting_room_booking}?sslmode=disable&search_path=public"
     volumes:
       - ./ent/migrate/migrations:/migrations:ro
     depends_on:
@@ -74,16 +92,10 @@ services:
   app:
     <<: *api-image
     ports:
-      - "127.0.0.1:${LOCAL_APP_PORT:-3000}:3000"
+      - "127.0.0.1:${APP_PORT:-3000}:${APP_PORT:-3000}"
     environment:
-      <<: *local-database
-      APP_PORT: "3000"
-      REDIS_HOST: redis
-      REDIS_PORT: "6379"
-      REDIS_USERNAME: ""
-      REDIS_PASSWORD: ""
-      REDIS_DB: "0"
-      REDIS_TLS: "false"
+      <<: [*postgres-environment, *redis-environment]
+      APP_PORT: ${APP_PORT:-3000}
       JWT_SECRET: ${JWT_SECRET:-local-development-only-jwt-secret-at-least-32-bytes}
       JWT_TTL_MINUTES: ${JWT_TTL_MINUTES:-60}
     depends_on:
@@ -97,13 +109,10 @@ services:
     <<: *api-image
     command: ["./mcp-server"]
     environment:
-      <<: *local-database
+      <<: *postgres-environment
       MCP_BACKEND: postgres
     ports:
-      - "127.0.0.1:${LOCAL_MCP_POSTGRES_PORT:-8081}:8080"
-    depends_on:
-      seed:
-        condition: service_completed_successfully
+      - "127.0.0.1:8081:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
       interval: 3s
@@ -115,12 +124,10 @@ services:
     <<: *api-image
     command: ["./mcp-server"]
     environment:
+      <<: *redis-environment
       MCP_BACKEND: redis
     ports:
-      - "127.0.0.1:${LOCAL_MCP_REDIS_PORT:-8082}:8080"
-    depends_on:
-      redis:
-        condition: service_healthy
+      - "127.0.0.1:8082:8080"
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/healthz"]
       interval: 3s

@@ -5,7 +5,7 @@ Dokumentasi menggambarkan kode saat ini. Aturan di [AGENTS.md](../AGENTS.md) mew
 | Dokumen | Isi |
 | --- | --- |
 | [Architecture](architecture.md) | Struktur folder, startup, tanggung jawab layer |
-| [MCP lokal](mcp.md) | Endpoint PostgreSQL/Redis, profil client, kontrak prompt ping |
+| [MCP PostgreSQL/Redis](mcp.md) | Backend env lokal/cloud, TLS, profil client, kontrak prompt ping |
 | [Docker lokal](local-docker.md) | make setup, auto-migration, seed demo dan koneksi lokal |
 | [Setup](setup.md) | Environment, menjalankan aplikasi, Docker, verifikasi |
 | [Data](data.md) | Ent, PostgreSQL, Redis, migrasi |
@@ -17,6 +17,7 @@ Dokumentasi menggambarkan kode saat ini. Aturan di [AGENTS.md](../AGENTS.md) mew
 | [Workflow](workflow.md) | Alur pengerjaan dan pemeriksaan dokumentasi |
 | [AI guide](ai-guide.md) | Instruksi lintas asisten dan batas penerapannya |
 | [Changelog](CHANGELOG.md) | Riwayat perubahan dan bukti verifikasi |
+| [Startup cloud](decisions/0002-cloud-startup.md) | ADR pemilihan bootstrap lokal dan independensi MCP |
 | [Keputusan](decisions/README.md) | ADR dan template keputusan teknis |
 
 Model data, CRUD keenam tabel, register/login, dan authorization sudah tersedia. Logika booking lanjutan dan worker belum diimplementasikan.

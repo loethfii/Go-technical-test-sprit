@@ -29,11 +29,13 @@ func main() {
 	defer database.Close()
 	database.InitRedis()
 	defer database.RedisClient.Close()
+	authCache := database.NewAuthCacheClient()
+	defer authCache.Close()
 
 	app := fiber.New(fiber.Config{ErrorHandler: handlers.ErrorHandler, BodyLimit: 1024 * 1024})
 	app.Use(recover.New())
 	app.Use(cors.New())
-	routes.SetupRoutes(app, database.Client, config)
+	routes.SetupRoutes(app, database.Client, config, authCache)
 
 	port := os.Getenv("APP_PORT")
 	if port == "" {

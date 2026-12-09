@@ -44,4 +44,10 @@ func (h *AuthHandler) Login(c *fiber.Ctx) error {
 	}
 	return Success(c, 200, result)
 }
-func (h *AuthHandler) Me(c *fiber.Ctx) error { return Success(c, 200, middlewares.Account(c)) }
+func (h *AuthHandler) Me(c *fiber.Ctx) error {
+	profile, err := h.Service.Me(c.UserContext(), middlewares.Account(c), middlewares.TokenExpiry(c))
+	if err != nil {
+		return err
+	}
+	return Success(c, 200, profile)
+}

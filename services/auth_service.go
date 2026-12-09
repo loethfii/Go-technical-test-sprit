@@ -39,8 +39,9 @@ func LoadAuthConfig() (AuthConfig, error) {
 }
 
 type AuthService struct {
-	Repo   *repositories.References
-	Config AuthConfig
+	Repo    *repositories.References
+	Config  AuthConfig
+	MeCache *repositories.AuthMeCache
 }
 type AuthResult struct {
 	AccessToken string    `json:"access_token"`
@@ -107,25 +108,33 @@ func (s *AuthService) issue(account *ent.User) (*AuthResult, error) {
 	return &AuthResult{token, "Bearer", int(s.Config.TTL.Seconds()), account}, nil
 }
 func (s *AuthService) ParseToken(raw string) (uuid.UUID, error) {
+	id, _, err := s.ParseSession(raw)
+	return id, err
+}
+func (s *AuthService) ParseSession(raw string) (uuid.UUID, time.Time, error) {
 	claims := &jwt.RegisteredClaims{}
 	token, err := jwt.ParseWithClaims(raw, claims, func(token *jwt.Token) (any, error) { return s.Config.Secret, nil }, jwt.WithValidMethods([]string{"HS256"}), jwt.WithExpirationRequired(), jwt.WithIssuedAt(), jwt.WithIssuer(s.Config.Issuer))
 	if err != nil || !token.Valid {
-		return uuid.Nil, dto.Unauthorized()
+		return uuid.Nil, time.Time{}, dto.Unauthorized()
 	}
 	id, err := uuid.Parse(claims.Subject)
 	if err != nil || id == uuid.Nil {
-		return uuid.Nil, dto.Unauthorized()
+		return uuid.Nil, time.Time{}, dto.Unauthorized()
 	}
-	return id, nil
+	return id, claims.ExpiresAt.Time, nil
 }
-func (s *AuthService) Authenticate(ctx context.Context, raw string) (*ent.User, error) {
-	id, err := s.ParseToken(raw)
+func (s *AuthService) AuthenticateSession(ctx context.Context, raw string) (*ent.User, time.Time, error) {
+	id, expires, err := s.ParseSession(raw)
 	if err != nil {
-		return nil, err
+		return nil, time.Time{}, err
 	}
 	account, err := s.Repo.User(ctx, id)
 	if ent.IsNotFound(err) {
-		return nil, dto.Unauthorized()
+		return nil, time.Time{}, dto.Unauthorized()
 	}
+	return account, expires, err
+}
+func (s *AuthService) Authenticate(ctx context.Context, raw string) (*ent.User, error) {
+	account, _, err := s.AuthenticateSession(ctx, raw)
 	return account, err
 }

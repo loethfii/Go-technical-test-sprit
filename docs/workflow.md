@@ -44,3 +44,7 @@ Untuk perubahan MCP, jalankan python3 scripts/test_configure_mcp.py dan tes prot
 `go test ./services` menguji RRULE terbatas dan perpindahan DST. `TEST_DATABASE_URL=<database-disposable-meeting_room_api_test> go test -race ./tests -count=1` menguji ownership, availability, rollback seri/notifikasi, check-in/cancel bersamaan, snapshot history berurutan, dan pembatalan seri yang bersaing dengan edit occurrence. Jangan memakai DB_* cloud sebagai TEST_DATABASE_URL.
 
 Jika mengubah lock Ent, ubah ent/generate.go lalu jalankan go generate ./ent; jangan mengedit file generated. Perubahan feature sql/lock tidak memerlukan DDL/migrasi. Periksa juga Postman: JSON, variabel, serta sintaks script; pengujian file collection bukan bukti collection sudah dijalankan di Postman/Newman.
+
+## Verifikasi cache auth/me
+
+Unit database menguji pemisahan DB 0/TLS. Tes tulis cache hanya aktif jika TEST_AUTH_CACHE_REDIS_ADDR menunjuk Redis loopback disposable dan TEST_DATABASE_URL menunjuk meeting_room_api_test. Jalankan go test -race ./tests -run TestAuthMe -count=1 untuk hit/miss, expiry, multi-token, seluruh invalidasi user, rename bersamaan, late fill, payload asing, dan kegagalan Redis. Tidak menggunakan FLUSHDB/FLUSHALL atau Redis cloud. Lihat [kontrak cache](auth-me-cache.md).

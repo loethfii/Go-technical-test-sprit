@@ -153,7 +153,7 @@ The suite creates and removes a random test schema. It does not load the project
 ## Design and current scope
 
 HTTP requests pass through authentication middleware, handlers, services, typed repositories, and Ent. All entities share a reusable `BaseMixin` for UUID and audit fields.
-JWTs use HS256; passwords use bcrypt. Account role and active/deleted state are loaded from PostgreSQL on each authenticated request.
+JWTs use HS256; passwords use bcrypt. Account role and active/deleted state are loaded from PostgreSQL on each authenticated request. GET /auth/me caches safe response JSON in Redis DB 0 under auth:<email>, expiring at the JWT deadline. User edits/deletion invalidate the profile cache; stale cache and Redis errors fall back to the authoritative database snapshot. This preserves authentication queries. See [auth/me caching](docs/auth-me-cache.md).
 
 Two robustness choices are already implemented:
 

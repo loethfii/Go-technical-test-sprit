@@ -192,7 +192,7 @@
             "method": "GET",
             "header": [],
             "url": "{{base_url}}/api/v1/auth/me",
-            "description": ""
+            "description": "First GET fills Redis DB 0 auth:<logged-in-email>; subsequent hits use the matching cached response. TTL is bounded by JWT exp and is not extended on a hit. JWT/account validation still reads PostgreSQL. Redis failures fall back to the authoritative profile."
           },
           "event": [
             {
@@ -340,7 +340,7 @@
               }
             ],
             "url": "{{base_url}}/api/v1/users/{{managed_user_id}}",
-            "description": "",
+            "description": "A successful edit invalidates the target user auth/me cache after commit, including both old/new email keys on rename. Applies to ADMIN editing managed_user_id and USER editing their own profile.",
             "auth": {
               "type": "bearer",
               "bearer": [

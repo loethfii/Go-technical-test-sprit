@@ -37,3 +37,5 @@ History/reminder kini dibuat otomatis pada perubahan booking. Request manual ADM
 
 Import JSON dan sintaks script diverifikasi secara lokal; collection belum dijalankan menggunakan aplikasi Postman/Newman.
 Perilaku API diuji terpisah melalui integration test Fiber + PostgreSQL sementara.
+
+GET Current user kini mengisi/membaca cache Redis DB 0 auth:<email> dengan TTL JWT. Untuk memeriksa manual, login target user, hit auth/me, lihat key di DB 0, lalu PATCH profilnya memakai token yang berhak: key harus dihapus dan GET berikutnya menghasilkan data baru. Mengedit managed_user_id menghapus cache managed user tersebut, bukan cache admin pelaksana. Session di fitur ini berarti exp token; JWT/status akun tetap divalidasi lewat PostgreSQL. Kontrak response dan jumlah request collection tetap sama; tes Redis otomatis memakai environment disposable terpisah.

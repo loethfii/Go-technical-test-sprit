@@ -14,7 +14,7 @@ import (
 
 var RedisClient *redis.Client
 
-func InitRedis() {
+func redisOptionsFromEnvironment() *redis.Options {
 	host := os.Getenv("REDIS_HOST")
 	port := os.Getenv("REDIS_PORT")
 	password := os.Getenv("REDIS_PASSWORD")
@@ -41,7 +41,11 @@ func InitRedis() {
 		}
 	}
 
-	RedisClient = redis.NewClient(opts)
+	return opts
+}
+
+func InitRedis() {
+	RedisClient = redis.NewClient(redisOptionsFromEnvironment())
 
 	// Test connection
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
@@ -51,4 +55,16 @@ func InitRedis() {
 	} else {
 		log.Println("Berhasil terhubung ke Redis!")
 	}
+}
+
+// Auth profile caching always uses DB 0, independently of the general Redis DB.
+func NewAuthCacheClient() *redis.Client {
+	opts := redisOptionsFromEnvironment()
+	opts.DB = 0
+	opts.MaxRetries = -1
+	opts.ContextTimeoutEnabled = true
+	opts.DialTimeout = 500 * time.Millisecond
+	opts.ReadTimeout = 500 * time.Millisecond
+	opts.WriteTimeout = 500 * time.Millisecond
+	return redis.NewClient(opts)
 }

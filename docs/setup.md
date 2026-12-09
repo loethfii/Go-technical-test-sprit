@@ -33,7 +33,7 @@ Jangan memasukkan `.env` ke Git. Contoh nilai di `.env.example` bukan secret ata
 | DB_SSLMODE | Default kode require; contoh lokal disable |
 | REDIS_HOST, REDIS_PORT | Target Redis API/MCP; default Compose redis:6379. REDIS_PORT juga port server/mapping Redis lokal |
 | REDIS_USERNAME, REDIS_PASSWORD | Opsional, sesuai server |
-| REDIS_DB | Indeks database; kosong/tidak valid menjadi 0 |
+| REDIS_DB | DB client umum; kosong/tidak valid menjadi 0. Cache auth/me selalu memakai client terpisah DB 0 |
 | REDIS_TLS | TLS hanya aktif jika nilainya persis true; sertifikat dan hostname diverifikasi |
 
 .env.example adalah daftar konfigurasi yang perlu diselaraskan saat menambah variabel.
@@ -86,3 +86,11 @@ Tes membuat schema acak, menerapkan migrasi hanya pada schema uji, dan menghapus
 Tes tidak membaca .env. Database nama lain ditolak. Role uji perlu izin CREATE SCHEMA/EXTENSION.
 
 Panduan koneksi AI dan kontrak prompt ping ada di [MCP lokal](mcp.md). Sesi client yang sudah terbuka mungkin perlu reload sebelum tools muncul.
+
+Cache auth/me otomatis dipasang oleh binary API memakai Redis DB 0, tanpa env tambahan. Hak akses Redis perlu scripting dan GET/SET/DEL/PTTL/PEXPIREAT/TIME; koneksi cache gagal dilewati dengan fallback PostgreSQL. Detail [cache auth/me](auth-me-cache.md). Rebuild/restart API diperlukan setelah perubahan kode; environment container memerlukan recreate.
+
+Untuk menerapkan kode cache pada API Docker tanpa menjalankan bootstrap lokal/migrasi:
+
+```sh
+docker compose up -d --build --no-deps --wait app
+```

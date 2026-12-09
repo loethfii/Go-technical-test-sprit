@@ -3,6 +3,7 @@ package routes
 import (
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/limiter"
+	"github.com/redis/go-redis/v9"
 	"time"
 	"user-management-go/dto"
 	"user-management-go/ent"
@@ -12,9 +13,13 @@ import (
 	"user-management-go/services"
 )
 
-func SetupRoutes(app *fiber.App, client *ent.Client, config services.AuthConfig) {
+func SetupRoutes(app *fiber.App, client *ent.Client, config services.AuthConfig, cacheClients ...*redis.Client) {
 	refs := repositories.NewReferences(client)
-	authService := &services.AuthService{Repo: refs, Config: config}
+	var cache *repositories.AuthMeCache
+	if len(cacheClients) > 0 {
+		cache = repositories.NewAuthMeCache(cacheClients[0])
+	}
+	authService := &services.AuthService{Repo: refs, Config: config, MeCache: cache}
 	authHandler := &handlers.AuthHandler{Service: authService}
 	api := app.Group("/api/v1")
 	auth := api.Group("/auth")
@@ -30,7 +35,7 @@ func SetupRoutes(app *fiber.App, client *ent.Client, config services.AuthConfig)
 	series := services.NewSeriesWorkflow(store)
 	handlers.RegisterBookingActions(protected, bookings, series)
 
-	handlers.RegisterResource(protected, "/users", services.NewUserService(repositories.NewUserRepository(client)), func() *dto.UserInput { return &dto.UserInput{} })
+	handlers.RegisterResource(protected, "/users", services.NewUserService(repositories.NewCachedUserRepository(client, cache)), func() *dto.UserInput { return &dto.UserInput{} })
 	handlers.RegisterResource(protected, "/rooms", services.NewRoomService(repositories.NewRoomRepository(client)), func() *dto.RoomInput { return &dto.RoomInput{} })
 	handlers.RegisterResource(protected, "/booking-series", series, func() *dto.BookingSeriesInput { return &dto.BookingSeriesInput{} })
 	handlers.RegisterResource(protected, "/bookings", bookings, func() *dto.BookingInput { return &dto.BookingInput{} })

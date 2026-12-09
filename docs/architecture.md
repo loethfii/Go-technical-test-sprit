@@ -46,7 +46,7 @@ Folder services/whatsapp_logic_layer adalah placeholder lama tanpa implementasi 
 ## Request dan batas transaksi
 
 HTTP → middleware autentikasi → handler → service policy/validasi → repository → Ent/PostgreSQL.
-Middleware memvalidasi JWT lalu membaca akun aktif, sehingga perubahan role berlaku pada request berikutnya.
+Middleware memvalidasi JWT lalu membaca akun aktif, sehingga perubahan role berlaku pada request berikutnya. Middleware juga meneruskan expiry token ke handler auth/me. Service auth/me membaca cache response Redis DB 0 auth:<email> bila cocok dengan snapshot akun terkini; miss/stale/error memakai snapshot database. Repository user melakukan PATCH/DELETE dalam transaksi ber-lock lalu menghapus cache email lama/baru sesudah commit. SQL dan Redis tidak satu transaksi; snapshot guard mempertahankan konsistensi bila DEL gagal/late fill. Lihat [cache auth/me](auth-me-cache.md).
 Repository menambahkan predicate owner pada query dan mutasi; service mencegah perubahan owner oleh USER.
 Handler CRUD bersama memakai generic Go; setiap repository tetap memakai builder Ent yang bertipe konkret.
 

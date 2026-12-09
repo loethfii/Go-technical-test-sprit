@@ -9,13 +9,13 @@ Semua request body memakai `Content-Type: application/json`; field yang tidak di
 | --- | --- | --- |
 | POST | /auth/register | full_name, email, password; membuat USER, merespons token dan user (201) |
 | POST | /auth/login | email, password; merespons token dan user (200) |
-| GET | /auth/me | Akun yang sedang login (200) |
+| GET | /auth/me | Akun terkini (200); response cache Redis DB 0 auth:<email>, TTL sampai JWT exp |
 
 Register tidak menerima role, password_hash, atau kolom audit. Email dinormalisasi lowercase dan unik, termasuk untuk akun soft-deleted.
 Password sepanjang 8–72 byte disimpan sebagai bcrypt (cost 10). Login gagal memakai pesan generik.
 Token memakai JWT HS256 dengan issuer, subject UUID, issued-at dan expiry wajib. JWT_SECRET minimal 32 byte; TTL default 60 menit.
 Role tidak dipercaya dari token: middleware mengambil user aktif/non-deleted dari database setiap request.
-Akun nonaktif/deleted langsung ditolak; perubahan role langsung berlaku. Perubahan password belum mencabut token yang telah terbit.
+Akun nonaktif/deleted langsung ditolak; perubahan role langsung berlaku. Response auth/me memakai cache-aside Redis DB 0; autentikasi tetap memuat PostgreSQL. Cache yang tidak cocok dengan akun terkini diperbarui, dan Redis gagal tidak menggagalkan profil. PATCH/DELETE users menghapus cache target setelah commit; perubahan email menghapus email lama dan baru. Detail session bersama dan batas invalidasi ada di [cache auth/me](auth-me-cache.md). Perubahan password belum mencabut token yang telah terbit.
 Belum ada refresh token, logout/revocation, email verification atau password reset.
 Register/login dibatasi bersama maksimal 10 request/IP/menit per proses, termasuk request sukses. Penyimpanan limiter ada di memori, bukan Redis; jangan mengasumsikan limit lintas replica.
 

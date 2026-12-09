@@ -25,6 +25,6 @@ CLI tidak mengganti role/password akun yang sudah ada. Untuk pengguna lain setel
 
 ## Batasan
 
-Belum ada logout/revocation, refresh token, email verification, reset password, ataupun pengelolaan session Redis.
+Belum ada logout/revocation, refresh token, email verification, reset password, ataupun session registry Redis. Redis kini menyimpan cache response auth/me, bukan otoritas login/role. TTL mengikuti exp JWT dan tidak diperpanjang oleh hit; beberapa token berbagi key email yang dapat diisi ulang oleh token yang masih valid. PATCH/DELETE user menghapus cache lama/baru setelah commit. Lihat [cache auth/me](auth-me-cache.md).
 Pembatasan login/register per IP memakai memori proses; perlu strategi bersama jika nanti memakai beberapa replica.
 Aplikasi memakai CORS default Fiber. HTTPS dan kebijakan origin produksi belum dikonfigurasi oleh tahap CRUD ini.

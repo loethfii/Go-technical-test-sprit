@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2026-12-09 — Cache auth/me di Redis DB 0
+
+- Menambahkan cache-aside JSON response auth/me pada auth:<email-lowercase>, tanpa JWT/password hash, dengan expiry absolut exp JWT. Cache hit tidak memperpanjang TTL; token lebih pendek dapat memperpendek TTL key email bersama. Token expired ditolak sebelum cache dan token valid lain dapat mengisi ulang setelah key expired.
+- PATCH/DELETE user memakai transaksi FOR UPDATE untuk mengambil email lama yang akurat, lalu DEL email lama/baru sesudah commit, termasuk edit managed user oleh ADMIN. Cache dibandingkan dengan akun PostgreSQL terkini agar DEL gagal/late fill/payload rusak tidak mengembalikan profil/role usang; Redis gagal tetap fallback database. Autentikasi tetap membaca PostgreSQL, sehingga cache ini tidak mengurangi query authorization.
+- Binary API memasang client DB 0 terpisah dengan credential/TLS yang sama dan timeout 500 ms tanpa retry; REDIS_DB umum tidak diubah. Memperbarui API/auth/data/arsitektur/setup/workflow/README serta keterangan Postman, menambahkan dokumen cache dan ADR 0004; tidak ada perubahan schema/migrasi/Redis cloud.
+- Verifikasi: gofmt, go test ./..., go vet ./..., serta go test -race ./... -count=1 dengan PostgreSQL/Redis disposable lulus (GOCACHE sementara, TEST_DATABASE_URL meeting_room_api_test dan TEST_AUTH_CACHE_REDIS_ADDR loopback khusus). Lima tes auth/me menguji fill/hit tanpa SET ulang, expiry/multi-token, invalidasi nama/password/email/role/status/delete, gagal PATCH tanpa invalidasi, rename bersamaan, late fill/payload asing dan fallback Redis gagal. Unit client membuktikan DB 0 terpisah dari DB umum/TLS. make docs-check, make docs-check-changes BASE=2eac6b672270dc48794bd4b10600d0165428fc33 dan git diff --check lulus. Container/database/Redis uji sudah dibersihkan; tidak ada migrasi/data PostgreSQL cloud yang diubah. Container API berhasil direbuild/dijalankan dengan docker compose up -d --build --no-deps --wait app; smoke check auth/me tanpa token menghasilkan 401. Tidak login/mengisi cache user cloud saat verifikasi; cache nyata baru diisi ketika user memanggil auth/me dengan token valid.
+- Batasan: session berarti exp JWT, bukan logout/browser close. Tidak ada transaksi terdistribusi SQL/Redis; key lama dapat tertinggal sampai TTL karena late fill, tetapi response berikutnya tetap divalidasi terhadap PostgreSQL. Tidak ada session registry/revocation baru.
+
 ### 2026-12-09 — Availability dan alur booking transaksional
 
 - Menambahkan availability ruangan, check-in, cancel booking/seri, nested history, dan filter kalender (waktu overlap, ruangan, status). Semua endpoint memerlukan autentikasi dan menjaga scope owner pada query/mutasi.

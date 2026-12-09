@@ -85,8 +85,7 @@ Jangan mengedit migrasi yang sudah diterapkan; buat migrasi lanjutan dan perbaru
 
 Sumber koneksi: database/redis.go. Mendukung username/password, indeks database, dan TLS.
 Client global dibuat saat startup; kegagalan ping hanya memberi peringatan.
-Belum ada key, TTL, cache invalidation, session, queue, atau logika bisnis yang memakai Redis.
-Saat menambah pemakaian, dokumentasikan format key, pemilik data, TTL, invalidasi, serta perilaku ketika Redis gagal.
+Cache response auth/me memakai DB 0 dengan key auth:<email-lowercase> dan JSON user aman (tanpa password_hash/JWT). Client DB 0 terpisah dari REDIS_DB umum. TTL absolut mengikuti exp JWT, tidak diperpanjang cache hit; edit/delete user menghapus cache target (email lama/baru pada rename). Cache diverifikasi terhadap akun PostgreSQL tiap request sehingga kegagalan DEL/late fill tidak mengembalikan profil atau role lama. Redis gagal → fallback PostgreSQL; tidak ada session registry, queue atau Pub/Sub. Kontrak lengkap ada di [cache auth/me](auth-me-cache.md).
 
 ## Dampak fase API
 

@@ -13,6 +13,7 @@ Dokumentasi menggambarkan kode saat ini. Aturan di [AGENTS.md](../AGENTS.md) mew
 | [DBML](booking-schema.dbml) | Desain tabel asli dari pengguna |
 | [Workflow booking](booking-workflow.md) | Availability, recurring, state transitions, transaksi dan lock PostgreSQL |
 | [API](api.md) | CRUD v1, request/response, pagination, dan matrix akses |
+| [Cache auth/me](auth-me-cache.md) | Redis DB 0, key auth:email, TTL JWT dan invalidasi profil |
 | [Authentication](authentication.md) | JWT, password, scope owner, bootstrap admin |
 | [Postman](postman.md) | Import collection/environment dan urutan percobaan |
 | [Workflow](workflow.md) | Alur pengerjaan dan pemeriksaan dokumentasi |

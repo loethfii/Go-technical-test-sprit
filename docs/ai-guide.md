@@ -28,7 +28,7 @@ Dukungan berbeda menurut versi/fitur dan pengaturan organisasi; konfigurasi di r
 
 ## Menjaga pengetahuan tetap berguna
 
-Aturan bersama kini mencatat model data, CRUD v1, JWT/authorization, BaseMixin, serta alur booking lanjutan yang masih ditunda. API/MCP mengikuti key utama APP_PORT/DB_*/REDIS_* tanpa LOCAL_*; make setup menjalankan migrasi/seed pada database Compose lokal menggunakan kredensial/port DB_* utama hanya jika DB_HOST=postgres; target lain melewati bootstrap, dan MCP tidak bergantung pada seed/migrate; fixture memakai UUID tetap dan insert-only, tanpa memakai DB_HOST remote. Adapter Copilot/Antigravity diselaraskan; Claude tetap mengimpor AGENTS.md.
+Aturan bersama kini mencatat model data, CRUD v1, JWT/authorization, BaseMixin, serta availability, recurring terbatas dan aksi booking transaksional dengan urutan lock PostgreSQL. AGENTS.md dan adapter mengarahkan perubahan booking melalui workflow transaksi; worker masih tertunda. API/MCP mengikuti key utama APP_PORT/DB_*/REDIS_* tanpa LOCAL_*; make setup menjalankan migrasi/seed pada database Compose lokal menggunakan kredensial/port DB_* utama hanya jika DB_HOST=postgres; target lain melewati bootstrap, dan MCP tidak bergantung pada seed/migrate; fixture memakai UUID tetap dan insert-only, tanpa memakai DB_HOST remote. Adapter Copilot/Antigravity diselaraskan; Claude tetap mengimpor AGENTS.md.
 
 Setiap perubahan wajib menyelaraskan dokumen topik dan changelog. AI juga perlu mengoreksi dokumentasi usang yang ditemukan.
 Simpan keputusan penting sebagai ADR dan catat keterbatasan yang nyata, bukan tebakan atau seluruh percakapan.

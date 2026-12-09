@@ -1,7 +1,7 @@
 # Model data meeting room booking
 
 Sumber desain pengguna disimpan di [booking-schema.dbml](booking-schema.dbml).
-Implementasi saat ini mencakup schema Ent, entity/client Go, migrasi PostgreSQL, CRUD keenam tabel, register/login dan authorization. Worker dan alur booking lanjutan ditunda; lihat [API](api.md).
+Implementasi saat ini mencakup schema Ent, entity/client Go, migrasi PostgreSQL, CRUD keenam tabel, register/login dan authorization. Availability, check-in/cancel, recurring terbatas, filter kalender dan history/notifikasi transaksional sudah tersedia; worker pengiriman/auto-release belum tersedia; lihat [API](api.md).
 
 ## Entity dan relasi
 
@@ -34,24 +34,19 @@ Lima enum PostgreSQL membatasi role, status booking, event history, jenis notifi
 Booking status: CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED, RELEASED.
 Notification status: PENDING, PROCESSING, SENT, FAILED, CANCELLED.
 
-## Logika aplikasi yang belum diimplementasikan
+## Alur aplikasi
 
-RRULE wajib dibatasi COUNT/UNTIL dan timezone harus valid IANA; ini belum diperiksa oleh constraint SQL.
-Occurrence perlu dimaterialisasi atomik ke bookings; konflik satu occurrence menolak seluruh transaksi seri.
-Pengeditan satu occurrence mempertahankan original_starts_at. Membatalkan seri perlu mengubah occurrence mendatang dan notifikasi dalam satu transaksi.
-Otorisasi USER/ADMIN, validasi input dasar, normalisasi email, dan password hashing sudah tersedia. Ownership booking/seri dan pembatasan mutasi ruangan diterapkan pada service/repository.
+RRULE divalidasi/dibatasi oleh service, lalu occurrence dimaterialisasi bersama history/jobs notifikasi dalam satu transaksi. Satu konflik menggagalkan seluruh seri. Edit occurrence mempertahankan original_starts_at; cancel seri membatalkan occurrence CONFIRMED mendatang beserta pekerjaan notifikasinya, lalu menonaktifkan template. Check-in/cancel/edit/delete memakai lock PostgreSQL dengan scope owner dan validasi ulang setelah lock.
 
-Check-in dan auto-release perlu update atomik/row lock. Worker perlu melepaskan booking tanpa check-in setelah deadline,
-menyelesaikan booking CHECKED_IN setelah ends_at, serta memproses notifikasi dengan lease/retry dan pemeriksaan relevansi event.
-Snapshot history harus ditulis pada transaksi perubahan booking yang sama; append-only belum diterapkan pada fase CRUD: ADMIN dapat mengedit/soft-delete history sesuai permintaan CRUD semua tabel. Ini perlu dibatasi lagi saat alur audit otomatis dibuat.
-Tidak ada state machine yang memvalidasi transisi status atau konsistensi status dengan checked_in_at/cancelled_at/released_at pada tahap schema ini.
-Database tidak memiliki composite FK bahwa notification.booking_history_id berasal dari booking_id yang sama; service CRUD memvalidasi hubungan tersebut.
+Aturan lengkap input, status, waktu, urutan lock, availability dan batas recurring ada di [workflow booking](booking-workflow.md). Constraint database tetap perlindungan final. Relasi notification/history divalidasi pada service; tidak ada composite FK baru.
+
+Worker auto-release/complete/email/retry belum diimplementasikan. History otomatis ada tetapi CRUD manual ADMIN dipertahankan sehingga audit belum immutable. Booking status COMPLETED/RELEASED belum memiliki transisi HTTP otomatis; jangan menulis timestamp/status worker lewat PATCH.
 
 ## Verifikasi
 
 Entity dihasilkan melalui generator Ent dan proyek diperiksa dengan go test ./....
 Tes kontrak memeriksa tujuh kolom bersama beserta default/nullability, serta kesepuluh FK RESTRICT pada metadata hasil generate.
 Checksum Atlas dan pemisahan 25 statement SQL diperiksa tanpa koneksi database.
-Migrasi tidak dijalankan oleh AI. Pemeriksaan baca-saja setelah pengguna menjalankan migrasi mengonfirmasi satu revisi selesai dan keenam tabel tersedia di schema public pada target pengguna. Perilaku constraint belum diuji dengan INSERT/UPDATE terhadap PostgreSQL nyata.
+Migrasi tidak dijalankan oleh AI. Pemeriksaan baca-saja setelah pengguna menjalankan migrasi mengonfirmasi satu revisi selesai dan keenam tabel tersedia di schema public pada target pengguna. Perilaku constraint dan workflow diuji pada PostgreSQL disposable, bukan database cloud pengguna.
 
 Tes integrasi fase CRUD sudah dijalankan pada PostgreSQL 16 sementara, terpisah dari database proyek pengguna: registrasi/login, CRUD, pembatasan owner/role, soft delete, validasi relasi, interval bersambung, serta dua booking konflik bersamaan (satu 201 dan satu 409).

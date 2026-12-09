@@ -161,14 +161,14 @@ Two robustness choices are already implemented:
 - Ownership predicates are applied in SQL updates/deletes, while current account state is checked on every request to avoid stale role authorization.
 
 DELETE is a soft delete. Deleting a booking also cancels it and releases its slot. Deleting a series with remaining occurrences returns a conflict.
-Recurring expansion, automatic history/notification creation, check-in workflows, auto-release, notification delivery, status transition rules, availability search, and cross-table booking transactions are deferred.
+Availability search, calendar filters, check-in/cancel actions, bounded recurring expansion, and atomic booking/history/notification scheduling are implemented. PostgreSQL locks serialize competing mutations; exclusion constraints remain the final safeguard. Worker auto-release/completion/email delivery and retry are not implemented. See [booking workflow](docs/booking-workflow.md) for API contracts, lock order, recurrence limits, and notification scheduling.
 ADMIN history edits/deletes are temporarily available for the requested CRUD phase; append-only audit enforcement remains future work.
 
 See the [design decision](docs/decisions/0001-crud-foundation.md), [architecture](docs/architecture.md), and [data model](docs/meeting-room-booking.md).
 
 ## Libraries and AI assistance
 
-Primary libraries: Fiber v2, Ent, pgx v5, go-redis v9, golang-jwt v5, x/crypto bcrypt, google/uuid, godotenv, Atlas, and the official MCP Go SDK. Exact versions are pinned in `go.mod`.
+Primary libraries: Fiber v2, Ent, pgx v5, go-redis v9, golang-jwt v5, x/crypto bcrypt, google/uuid, godotenv, Atlas, teambition/rrule-go v1.8.2 for bounded calendar recurrence, and the official MCP Go SDK. Exact versions are pinned in `go.mod`.
 Codex assisted with project cleanup, schema/code generation, API implementation, documentation, Postman exports, and tests. The implementation and its trade-offs should be reviewed and understood before extending it.
 
 [AGENTS.md](AGENTS.md) contains shared AI instructions. Every change must update the relevant documentation and changelog; see the [documentation index](docs/README.md) and [workflow](docs/workflow.md).

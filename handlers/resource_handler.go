@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"context"
 	"github.com/gofiber/fiber/v2"
 	"github.com/google/uuid"
 	"user-management-go/dto"
@@ -8,7 +9,15 @@ import (
 	"user-management-go/services"
 )
 
-func RegisterResource[T any, I services.Input](api fiber.Router, path string, service *services.Resource[T, I], newInput func() I) {
+type resourceService[T any, I services.Input] interface {
+	List(context.Context, dto.Principal, int, int) ([]T, int, error)
+	Get(context.Context, uuid.UUID, dto.Principal) (T, error)
+	Create(context.Context, I, dto.Principal) (T, error)
+	Update(context.Context, uuid.UUID, I, dto.Principal) (T, error)
+	Delete(context.Context, uuid.UUID, dto.Principal) error
+}
+
+func RegisterResource[T any, I services.Input](api fiber.Router, path string, service resourceService[T, I], newInput func() I) {
 	group := api.Group(path)
 	group.Get("", func(c *fiber.Ctx) error {
 		page, limit, err := Pagination(c)

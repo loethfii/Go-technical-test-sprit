@@ -200,7 +200,7 @@ func TestCRUDAndAuthorization(t *testing.T) {
 	request("GET", "/rooms?limit=999", token, nil, 400)
 	start := time.Now().UTC().Add(24 * time.Hour).Truncate(time.Second)
 	end := start.Add(time.Hour)
-	seriesBody := map[string]any{"room_id": roomID, "user_id": owner, "title": "Weekly", "starts_at": start, "duration_minutes": 60, "recurrence_rule": "FREQ=WEEKLY;COUNT=2"}
+	seriesBody := map[string]any{"room_id": roomID, "user_id": owner, "title": "Weekly", "starts_at": start.Add(30 * 24 * time.Hour), "duration_minutes": 60, "recurrence_rule": "FREQ=WEEKLY;COUNT=2"}
 	seriesID := id(request("POST", "/booking-series", token, seriesBody, 201))
 	request("GET", "/booking-series/"+seriesID, otherToken, nil, 404)
 	request("PATCH", "/booking-series/"+seriesID, token, map[string]any{"user_id": other}, 403)
@@ -287,7 +287,7 @@ func TestCRUDAndAuthorization(t *testing.T) {
 	request("GET", "/notifications/"+notificationID, adminToken, nil, 404)
 	request("DELETE", "/booking-histories/"+historyID, adminToken, nil, 204)
 	request("DELETE", "/users/"+accountID, adminToken, nil, 204)
-	request("DELETE", "/booking-series/"+seriesID, token, nil, 204)
+	request("DELETE", "/booking-series/"+seriesID, token, nil, 409)
 	request("DELETE", "/bookings/"+bookingID, token, nil, 204)
 	request("GET", "/bookings/"+bookingID, token, nil, 404)
 	// Deleting a booking cancels it, so soft deletion cannot leave a ghost reservation.

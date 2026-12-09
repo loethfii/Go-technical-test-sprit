@@ -68,6 +68,8 @@ func ErrorHandler(c *fiber.Ctx, err error) error {
 		status, code, message = 404, "not_found", "Record not found"
 	case errors.As(err, &pg):
 		switch pg.Code {
+		case "40P01", "40001", "55P03":
+			status, code, message = 409, "concurrent_update", "Concurrent change; retry the request"
 		case "23505":
 			status, code, message = 409, "duplicate", "A record with this unique value already exists"
 		case "23P01":

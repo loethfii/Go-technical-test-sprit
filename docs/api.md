@@ -44,8 +44,8 @@ Tidak ada PUT; PATCH adalah update parsial. UUID harus valid dan bukan UUID koso
 | --- | --- | --- | --- | --- | --- |
 | /users | Get diri sendiri; list ditolak | Gunakan /auth/register | Diri sendiri: full_name/email/password | Ditolak | CRUD semua akun |
 | /rooms | Semua ruangan non-deleted | Ditolak | Ditolak | Ditolak | CRUD |
-| /booking-series | Milik sendiri | Milik sendiri | Milik sendiri | Milik sendiri, tanpa occurrence yang masih non-deleted | CRUD semua seri dengan validasi relasi |
-| /bookings | Milik sendiri | Milik sendiri | Milik sendiri | Milik sendiri | CRUD semua booking |
+| /booking-series | Milik sendiri | Materialisasi seri sendiri | Metadata template sendiri | Tanpa occurrence non-deleted | Sama untuk semua owner |
+| /bookings | Milik sendiri | CONFIRMED milik sendiri | CONFIRMED milik sendiri; cancel lewat aksi | Cancel lalu soft delete | Sama untuk semua owner |
 | /booking-histories | History booking milik sendiri yang non-deleted | Ditolak | Ditolak | Ditolak | CRUD manual pada tahap ini |
 | /notifications | Penerima adalah diri sendiri | Ditolak | Ditolak | Ditolak | CRUD |
 
@@ -65,7 +65,7 @@ Timestamps memakai RFC3339, UUID berupa string, JSONB berupa object. `null` hany
 | users | full_name, email, password | role=USER; is_active=true (admin) |
 | rooms | code, name, location, capacity | description nullable; is_active=true |
 | booking-series | room_id, user_id, title, starts_at, duration_minutes, recurrence_rule | description nullable; timezone=Asia/Jakarta; is_active=true |
-| bookings | room_id, user_id, title, starts_at, ends_at, check_in_deadline_at | description, series_id, original_starts_at, checked_in_at, cancelled_at, cancellation_reason, released_at nullable; status=CONFIRMED; is_active=true |
+| bookings | room_id, user_id, title, starts_at, ends_at, check_in_deadline_at | description, series_id/original_starts_at nullable; status harus CONFIRMED saat create; is_active=true. Timestamp lifecycle dikelola server |
 | booking-histories | booking_id, event_type, after_data | actor_user_id, before_data, reason nullable; is_active=true |
 | notifications | booking_id, booking_history_id, recipient_user_id, type, recipient_address, payload, scheduled_at, deduplication_key | channel=EMAIL, status=PENDING, attempts=0; sent_at, locked_until, last_error nullable; is_active=true |
 
@@ -113,14 +113,28 @@ Error: `{"success":false,"error":{"code":"not_found","message":"Record not found
 | 429 | Pembatasan percobaan auth |
 | 500 | Error internal; detail SQL/secret tidak dikirim ke client |
 
-## Delete dan batas tahap CRUD
+## Alur booking
 
-DELETE mengisi deleted_at/is_active=false, tanpa menghapus row fisik. DELETE booking sekaligus mengubah status menjadi CANCELLED dan mengisi cancelled_at agar slot dilepas.
-Soft delete room tidak membatalkan booking yang sudah ada. Delete seri ditolak jika masih ada booking non-deleted; hapus occurrence satu per satu dahulu.
+| Method | Path | Perilaku |
+| --- | --- | --- |
+| GET | /rooms/availability?starts_at=...&ends_at=...&capacity=... | Ruangan aktif yang tidak konflik pada interval [start,end); capacity default 1; page/limit |
+| POST | /bookings/:id/check-in | Body kosong/{}; CONFIRMED → CHECKED_IN pada [starts_at, deadline); idempotent |
+| POST | /bookings/:id/cancel | JSON reason wajib 1–1000 byte; CONFIRMED/CHECKED_IN → CANCELLED; idempotent |
+| POST | /booking-series/:id/cancel | JSON reason wajib; menonaktifkan seri, cancel occurrence CONFIRMED mendatang; output series_id/cancelled_count |
+| GET | /bookings/:id/history | History booking dalam scope owner; page/limit, urut waktu naik |
 
-Sesuai permintaan tahap awal, belum ada ekspansi recurring, notifikasi email/reminder, worker retry/auto-release, check-in khusus atau state machine transisi status.
-CRUD menerima status/timestamp enum yang valid tetapi belum memaksakan konsistensi seluruh transisi status. Belum ada pencarian availability khusus atau pembatasan waktu booking ke masa depan.
-Booking history/notifikasi tidak dibuat otomatis saat booking berubah. ADMIN dapat mengedit/menghapus history untuk memenuhi CRUD semua tabel pada fase ini; append-only audit akan diterapkan pada fase logika booking.
-Operasi CRUD ini tidak mengkoordinasikan transaksi lintas booking/history/notifikasi. Jangan menganggap seluruh technical test selesai pada fase ini.
+GET /bookings mendukung starts_at/ends_at RFC3339 sebagai filter overlap, room_id UUID dan status enum tunggal. Batas waktu boleh satu sisi; bila keduanya ada ends_at > starts_at. Urutan kalender adalah starts_at ASC lalu id ASC. Semua list/availability/history memakai envelope pagination yang sama.
 
-Lihat [Postman](postman.md) untuk collection import dan urutan percobaan.
+POST /booking-series membuat semua occurrence secara atomik. FREQ DAILY/WEEKLY/MONTHLY, tepat satu COUNT 1–100 atau UNTIL, horizon maksimum satu tahun, duration_minutes 1–1440, zona IANA, starts_at presisi detik dan termasuk occurrence pertama. Satu konflik membatalkan seluruh seri, history dan jobs notification. PATCH seri hanya mengedit title/description template, tanpa memodifikasi occurrence yang sudah dibuat; perubahan jadwal/owner/RRULE/zona/durasi/is_active ditolak 409. Gunakan edit occurrence atau cancel lalu create seri baru.
+
+PATCH booking hanya mengedit CONFIRMED; series_id dan original_starts_at immutable. checked_in_at/cancelled_at/released_at tidak menerima nilai client. PATCH status=CANCELLED adalah alias cancel, dengan cancellation_reason opsional; tidak dapat dicampur perubahan jadwal/isi. Transisi lainnya memakai endpoint aksi; status terminal tidak dapat dibuka kembali. POST booking hanya CONFIRMED dan tidak menerima cancellation_reason. Pembuatan booking masa lalu belum dilarang; check-in tetap mematuhi waktu server.
+
+Create/edit/check-in/cancel/delete booking menulis history dan jobs notifikasi dalam transaksi yang sama. Reminder lama yang belum selesai dibatalkan saat revisi; reminder baru 15 menit sebelum mulai (atau segera bila sudah dekat dan meeting belum mulai). Worker email/reminder/retry/auto-release/complete belum tersedia. Check-in memakai event notification BOOKING_UPDATED.
+
+## Delete dan batas implementasi
+
+DELETE melakukan soft delete; booking dicancel secara transaksional terlebih dahulu. Soft delete room tidak membatalkan booking yang ada. DELETE seri tetap 409 selama ada occurrence non-deleted, termasuk CANCELLED; endpoint cancel seri mempertahankan data/history.
+
+Mutasi memakai lock PostgreSQL dan validasi ulang setelah lock; exclusion constraint tetap penjaga final konflik jadwal. Deadlock/serialization failure menghasilkan 409 concurrent_update untuk retry. Availability tidak menahan slot. ADMIN masih dapat melakukan CRUD history/notifikasi manual untuk kompatibilitas; audit belum immutable.
+
+Lihat [aturan lengkap dan locking](booking-workflow.md), [Postman](postman.md), dan [model data](meeting-room-booking.md).

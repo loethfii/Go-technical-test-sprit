@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### 2026-12-09 — Availability dan alur booking transaksional
+
+- Menambahkan availability ruangan, check-in, cancel booking/seri, nested history, dan filter kalender (waktu overlap, ruangan, status). Semua endpoint memerlukan autentikasi dan menjaga scope owner pada query/mutasi.
+- POST seri mematerialisasi RRULE DAILY/WEEKLY/MONTHLY terbatas (maksimum 100 occurrence/satu tahun) dalam satu transaksi; konflik satu occurrence membatalkan seluruh seri. PATCH booking memvalidasi status/jadwal, menjaga original_starts_at, dan menulis history serta jobs notifikasi bersama booking. Timestamp lifecycle berasal dari server; cancel/check-in idempotent. Template seri hanya boleh diedit metadata-nya.
+- Lock PostgreSQL memakai urutan parent series → room UUID naik → booking; prospective owner dikunci FOR SHARE. Feature sql/lock ditambahkan lewat generator Ent; exclusion constraint/migrasi tetap dipertahankan. Serialization/deadlock dipetakan 409 untuk retry. Tidak memakai lock Redis atau mengirim email pada request.
+- Memperbarui API, model/data/arsitektur, workflow, panduan AI/adapters, README dan collection Postman (40 request). Menambahkan workflow booking dan ADR 0003; dependency rrule-go v1.8.2 untuk aturan kalender.
+- Verifikasi: gofmt/generator Ent, go test ./..., go vet ./... dan pemeriksaan akhir go test -race ./... -count=1 lulus (GOCACHE sementara; TEST_DATABASE_URL khusus PostgreSQL 16 disposable meeting_room_api_test). Tes meliputi CRUD lama, owner/authorization, availability/filter, batas check-in, rollback seri/reschedule/notifikasi, idempotensi, check-in versus cancel, update snapshot serial, cancel seri versus edit occurrence, dan preservasi occurrence yang sudah mulai. make docs-check, make docs-check-changes BASE=26389a3bfe723e38bf646c11f7f99f0b640d1aa8 dan git diff --check lulus. Postman JSON, 40 request, variabel environment dan sintaks 46 script valid; collection belum dijalankan di Postman/Newman. Container/database uji dibersihkan setelah tes; database cloud tidak dimigrasikan/disentuh.
+- Batasan: worker email/reminder/retry/auto-release/complete belum diimplementasikan; pekerjaan hanya dijadwalkan di PostgreSQL. CRUD manual ADMIN history/notifikasi masih dipertahankan sehingga audit belum immutable. Availability tidak menahan slot; perubahan jadwal template seri memerlukan cancel/recreate atau edit occurrence.
+
 ### 2026-12-09 — Memperbaiki MCP PostgreSQL cloud tertahan migration lokal
 
 - Diagnosis aktual: migrate lokal gagal autentikasi 28P01; seed, API dan MCP PostgreSQL tertahan created. Ini akibat dependency lokal, sebelum koneksi cloud dicoba.

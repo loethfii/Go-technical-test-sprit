@@ -25,7 +25,7 @@ Generic service mengurangi pengulangan, sedangkan repository tetap statis/typed 
 
 ## Pekerjaan berikutnya
 
-Transaksi booking/history/notifikasi, history append-only, ekspansi RRULE, state machine, check-in, auto-release, notifikasi/worker, pencarian availability, dan seed demonstrasi lengkap.
+Transaksi booking/history/notifikasi, ekspansi RRULE terbatas, aksi check-in/cancel dan availability kini tersedia; lihat [ADR 0003](0003-booking-transactions.md). History append-only dan worker auto-release/complete/pengiriman/retry masih tertunda.
 API CRUD dan collection adalah fondasi, bukan seluruh deliverable technical test.
 
 Lihat [API](../api.md), [auth](../authentication.md), dan [model booking](../meeting-room-booking.md).

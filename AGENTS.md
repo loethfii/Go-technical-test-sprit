@@ -32,7 +32,7 @@ make mcp-ping adalah diagnostik protokol dari client terpisah; lulusnya perintah
 
 - Stack: Go 1.26.2, Fiber v2, Ent, PostgreSQL melalui pgx, Redis v9, Docker, Atlas.
 - Modul saat ini bernama `user-management-go`; nama ini bukan bukti bahwa fitur user management tersedia.
-- Model data dan CRUD enam tabel meeting room booking, register/login JWT, authorization USER/ADMIN dan Postman sudah ada. Worker dan alur booking kompleks belum diimplementasikan.
+- Model data dan CRUD enam tabel meeting room booking, register/login JWT, authorization USER/ADMIN dan Postman sudah ada. Availability, recurring terbatas dan aksi booking/history/notifikasi transaksional sudah tersedia; worker auto-release/complete/pengiriman belum diimplementasikan. Mutasi booking wajib memakai workflow transaksi dan urutan lock PostgreSQL di docs/booking-workflow.md.
 - make setup menyiapkan Compose PostgreSQL/Redis lokal, Atlas migration, seed demo, lalu API. Jangan meneruskan DB_HOST remote ke service bootstrap lokal; seed harus insert-only dan tidak menimpa akun/data yang ada.
 - Pertahankan struktur folder dan stack, kecuali pengguna meminta perubahan.
 - Folder bernama domain lama hanya placeholder; jangan menyimpulkan fitur tersedia dari nama folder.

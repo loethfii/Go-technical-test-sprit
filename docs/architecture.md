@@ -50,6 +50,6 @@ Middleware memvalidasi JWT lalu membaca akun aktif, sehingga perubahan role berl
 Repository menambahkan predicate owner pada query dan mutasi; service mencegah perubahan owner oleh USER.
 Handler CRUD bersama memakai generic Go; setiap repository tetap memakai builder Ent yang bertipe konkret.
 
-Operasi CRUD satu row belum dikoordinasikan dengan penulisan history/notifikasi dalam satu transaksi. Histories dan notifications tersedia sebagai CRUD admin tersendiri.
-Worker, recurring expansion dan state machine tidak diimplementasikan pada tahap ini. Constraint anti-overlap tetap dijaga PostgreSQL, bukan hanya validasi aplikasi.
+Mutasi booking melalui BookingWorkflow/SeriesWorkflow memakai repository transaksi Ent; booking/history/jobs notification commit atau rollback bersama. Lock parent seri → ruangan terurut → booking mencegah race pada edit/check-in/cancel/recurring; owner create/edit dikunci FOR SHARE. Exclusion constraint tetap penjaga final konflik. Generic handler memakai interface service sehingga policy CRUD lama tetap dapat dipakai dalam transaksi.
+Availability, filter kalender, recurring terbatas, check-in/cancel, dan history otomatis tersedia; worker auto-release/complete/email belum tersedia. Histories/notifications masih memiliki CRUD ADMIN manual. Lihat [workflow booking](booking-workflow.md).
 Lihat [ADR](decisions/0001-crud-foundation.md), [API](api.md), [auth](authentication.md), dan [data](data.md).

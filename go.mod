@@ -12,6 +12,7 @@ require (
 	github.com/joho/godotenv v1.5.1
 	github.com/modelcontextprotocol/go-sdk v1.8.0
 	github.com/redis/go-redis/v9 v9.19.0
+	github.com/teambition/rrule-go v1.8.2
 	golang.org/x/crypto v0.48.0
 )
 

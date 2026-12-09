@@ -25,10 +25,15 @@ func SetupRoutes(app *fiber.App, client *ent.Client, config services.AuthConfig)
 	auth.Post("/login", throttle, authHandler.Login)
 	auth.Get("/me", middlewares.Authenticate(authService), authHandler.Me)
 	protected := api.Group("", middlewares.Authenticate(authService))
+	store := &repositories.BookingWorkflowRepository{Client: client}
+	bookings := services.NewBookingWorkflow(store)
+	series := services.NewSeriesWorkflow(store)
+	handlers.RegisterBookingActions(protected, bookings, series)
+
 	handlers.RegisterResource(protected, "/users", services.NewUserService(repositories.NewUserRepository(client)), func() *dto.UserInput { return &dto.UserInput{} })
 	handlers.RegisterResource(protected, "/rooms", services.NewRoomService(repositories.NewRoomRepository(client)), func() *dto.RoomInput { return &dto.RoomInput{} })
-	handlers.RegisterResource(protected, "/booking-series", services.NewBookingSeriesService(repositories.NewBookingSeriesRepository(client), refs), func() *dto.BookingSeriesInput { return &dto.BookingSeriesInput{} })
-	handlers.RegisterResource(protected, "/bookings", services.NewBookingService(repositories.NewBookingRepository(client), refs), func() *dto.BookingInput { return &dto.BookingInput{} })
+	handlers.RegisterResource(protected, "/booking-series", series, func() *dto.BookingSeriesInput { return &dto.BookingSeriesInput{} })
+	handlers.RegisterResource(protected, "/bookings", bookings, func() *dto.BookingInput { return &dto.BookingInput{} })
 	handlers.RegisterResource(protected, "/booking-histories", services.NewBookingHistoryService(repositories.NewBookingHistoryRepository(client), refs), func() *dto.BookingHistoryInput { return &dto.BookingHistoryInput{} })
 	handlers.RegisterResource(protected, "/notifications", services.NewNotificationService(repositories.NewNotificationRepository(client), refs), func() *dto.NotificationInput { return &dto.NotificationInput{} })
 	app.Use(func(c *fiber.Ctx) error {

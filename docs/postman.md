@@ -26,10 +26,14 @@ Lihat [Docker lokal](local-docker.md) untuk perubahan port; base_url tidak perlu
 5. Booking Histories dan Notifications menggunakan ADMIN untuk mutasi. Pengujian get/list milik USER juga dapat dicoba dengan mengganti auth menjadi user_token.
 6. Folder Cleanup opsional, dijalankan terakhir dalam urutan dependensi terbalik. Ini melakukan soft delete pada data uji; tidak menghapus akun register utama atau admin.
 
-Collection memiliki 34 request termasuk 6 DELETE pada folder Cleanup, tes status/envelope, dan pemeriksaan tidak adanya password_hash.
+Collection memiliki 40 request termasuk 6 DELETE pada folder Cleanup (DELETE seri mengharapkan 409 selama occurrence non-deleted masih ada), tes status/envelope, dan pemeriksaan tidak adanya password_hash.
 Script prerequest membuat waktu contoh RFC3339 dan nilai unik untuk email, room code, serta notification deduplication key.
 Request create menyimpan UUID agar request berikutnya tidak perlu diisi manual. PATCH contoh description=null menunjukkan pengosongan field nullable.
-Untuk occurrence yang ditautkan ke seri, isi series_id dan original_starts_at bersamaan; membuat seri belum otomatis membuat booking.
+POST seri otomatis membuat dua occurrence mingguan. series_starts_at terpisah (satu minggu setelah booking tunggal) agar contoh tidak konflik, dengan presisi detik. Untuk booking tambahan yang ditautkan ke seri aktif, isi series_id/original_starts_at bersama; PATCH tidak dapat mengubah kedua field tersebut.
+
+Folder 08 berisi enam contoh workflow: availability, filter kalender, nested history, check-in, cancel booking, dan cancel seri. Jalankan satu per satu sesuai keadaan booking. Check-in pada booking contoh masa depan menghasilkan 409; 200 hanya pada jendela waktu yang benar. Cancel seri mempertahankan occurrence untuk audit, sehingga DELETE seri pada Cleanup tetap 409 hingga setiap occurrence di-soft-delete. Jangan menganggap cleanup menghapus seluruh audit.
+
+History/reminder kini dibuat otomatis pada perubahan booking. Request manual ADMIN tetap ada untuk kompatibilitas; worker pengiriman/auto-release belum tersedia. Tidak ada email yang dikirim oleh collection/API sendiri.
 
 Import JSON dan sintaks script diverifikasi secara lokal; collection belum dijalankan menggunakan aplikasi Postman/Newman.
 Perilaku API diuji terpisah melalui integration test Fiber + PostgreSQL sementara.

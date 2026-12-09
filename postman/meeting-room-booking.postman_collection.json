@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "c7826436-33cb-406c-bd7c-4089852c556a",
     "name": "Meeting Room Booking API v1",
-    "description": "Import the local environment and run make setup for local PostgreSQL/Redis, automatic migrations, demo seeding and API startup. Login ADMIN uses the public local admin@example.com / Admin123! demo account. Login USER can use user@example.com / User123!, or Register USER creates a fresh unique account and saves its token/ID. Run resource folders in order; cleanup is optional. No real project secrets are included. Complex booking workflows are deferred.",
+    "description": "Import the local environment and run make setup for local PostgreSQL/Redis, automatic migrations, demo seeding and API startup. Login ADMIN uses the public local admin@example.com / Admin123! demo account. Login USER can use user@example.com / User123!, or Register USER creates a fresh unique account and saves its token/ID. Run resource folders in order; cleanup is optional. No real project secrets are included. Booking actions, availability, bounded recurring expansion, transactional history and notification scheduling are implemented. Email delivery/auto-release workers are not implemented. Workflow examples run individually; check-in outside its time window returns 409.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -29,7 +29,11 @@
           "  pm.environment.set(\"scheduled_at\", new Date(start.getTime() - 60 * 60 * 1000).toISOString());",
           "}",
           "pm.environment.set(\"sent_at\", new Date().toISOString());",
-          "if (!pm.environment.get(\"deduplication_key\")) pm.environment.set(\"deduplication_key\", \"postman-\" + Date.now());"
+          "if (!pm.environment.get(\"deduplication_key\")) pm.environment.set(\"deduplication_key\", \"postman-\" + Date.now());",
+          "if (!pm.environment.get(\"series_starts_at\")) {",
+          "  const at = Math.floor((Date.parse(pm.environment.get(\"starts_at\")) + 7 * 86400000) / 1000) * 1000;",
+          "  pm.environment.set(\"series_starts_at\", new Date(at).toISOString());",
+          "}"
         ]
       }
     },
@@ -553,10 +557,10 @@
               }
             ],
             "url": "{{base_url}}/api/v1/booking-series",
-            "description": "",
+            "description": "Creates two weekly occurrences atomically. The series starts one week after the standalone booking to avoid an intentional overlap.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"user_id\": \"{{user_id}}\",\n  \"title\": \"Weekly Planning\",\n  \"timezone\": \"Asia/Jakarta\",\n  \"starts_at\": \"{{starts_at}}\",\n  \"duration_minutes\": 60,\n  \"recurrence_rule\": \"FREQ=WEEKLY;COUNT=2\"\n}",
+              "raw": "{\n  \"room_id\": \"{{room_id}}\",\n  \"user_id\": \"{{user_id}}\",\n  \"title\": \"Weekly Planning\",\n  \"timezone\": \"Asia/Jakarta\",\n  \"starts_at\": \"{{series_starts_at}}\",\n  \"duration_minutes\": 60,\n  \"recurrence_rule\": \"FREQ=WEEKLY;COUNT=2\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -1101,7 +1105,160 @@
       ]
     },
     {
-      "name": "08 Cleanup (optional; runs last)",
+      "name": "08 Booking workflow examples (run individually)",
+      "item": [
+        {
+          "name": "Search available rooms",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/rooms/availability?starts_at={{starts_at}}&ends_at={{ends_at}}&capacity=4",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Calendar booking filters",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bookings?starts_at={{starts_at}}&ends_at={{ends_at}}&room_id={{room_id}}&status=CONFIRMED",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Booking history",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}/history",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Check in booking",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}/check-in",
+            "description": "200 only from starts_at until before check_in_deadline_at. Future sample bookings return 409; no timestamp can be supplied by the client."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200, 409]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel booking",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/bookings/{{booking_id}}/cancel",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Meeting no longer needed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel future series occurrences",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/booking-series/{{series_id}}/cancel",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Recurring meetings cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Expected HTTP status\", function () { pm.expect([200]).to.include(pm.response.code); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 Cleanup (optional; runs last)",
       "description": "Soft deletes test records in reverse dependency order. Deleting a booking also cancels it.",
       "item": [
         {
@@ -1185,12 +1342,12 @@
           ]
         },
         {
-          "name": "Delete Booking Series",
+          "name": "Delete Booking Series (409 while occurrences exist)",
           "request": {
             "method": "DELETE",
             "header": [],
             "url": "{{base_url}}/api/v1/booking-series/{{series_id}}",
-            "description": ""
+            "description": "Cancellation preserves occurrences and audit data. Delete each occurrence first if you need to soft-delete the series."
           },
           "event": [
             {
@@ -1198,7 +1355,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                  "pm.test(\"Series with occurrences cannot be deleted\", function () { pm.response.to.have.status(409); });"
                 ]
               }
             }

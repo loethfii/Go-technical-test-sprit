@@ -91,7 +91,7 @@ Saat menambah pemakaian, dokumentasikan format key, pemilik data, TTL, invalidas
 ## Dampak fase API
 
 CRUD memakai schema yang sama; tidak ada migrasi baru. password_hash pada User ditandai Sensitive untuk mencegah serialisasi JSON dan log String() entity.
-Mutasi API tidak otomatis membuat booking history atau notifikasi. Kedua tabel memiliki CRUD admin tersendiri pada tahap ini.
+Mutasi booking otomatis menulis history dan jobs notification pada transaksi Ent yang sama; revisi membatalkan jobs lama yang belum selesai. Tidak ada DDL/migrasi baru dan exclusion constraint tidak berubah. Generator Ent memakai feature sql/lock untuk FOR UPDATE/FOR SHARE. Aturan lock, recurring dan jadwal reminder ada di [workflow booking](booking-workflow.md). Kedua tabel tetap memiliki CRUD ADMIN manual untuk kompatibilitas; worker pengiriman/retry belum tersedia.
 History belum dipaksa append-only; ini pengecualian fase CRUD yang dicatat pada [ADR](decisions/0001-crud-foundation.md).
 
 ## Bootstrap database lokal Compose

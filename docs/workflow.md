@@ -38,3 +38,9 @@ Untuk perubahan konfigurasi MCP, jalankan unit test cmd/mcp-server (TLS, kredens
 Untuk perubahan pemilihan startup lokal/cloud, jalankan `python3 scripts/test_setup_stack.py`: bootstrap hanya boleh dijalankan untuk DB_HOST=postgres, target lain tidak boleh menjalankan seed/migrate, dan API/MCP harus memakai --no-deps. Tes Compose memastikan kedua MCP tidak memiliki dependency bootstrap.
 
 Untuk perubahan MCP, jalankan python3 scripts/test_configure_mcp.py dan tes protokol opt-in pada database uji/Redis lokal sesuai docs/mcp.md. make mcp-ping hanya membuktikan client diagnostik, bukan koneksi tools sesi AI.
+
+## Verifikasi workflow booking
+
+`go test ./services` menguji RRULE terbatas dan perpindahan DST. `TEST_DATABASE_URL=<database-disposable-meeting_room_api_test> go test -race ./tests -count=1` menguji ownership, availability, rollback seri/notifikasi, check-in/cancel bersamaan, snapshot history berurutan, dan pembatalan seri yang bersaing dengan edit occurrence. Jangan memakai DB_* cloud sebagai TEST_DATABASE_URL.
+
+Jika mengubah lock Ent, ubah ent/generate.go lalu jalankan go generate ./ent; jangan mengedit file generated. Perubahan feature sql/lock tidak memerlukan DDL/migrasi. Periksa juga Postman: JSON, variabel, serta sintaks script; pengujian file collection bukan bukti collection sudah dijalankan di Postman/Newman.

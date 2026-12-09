@@ -86,7 +86,7 @@ func NewBookingSeriesService(repo *repositories.Repository[*ent.BookingSeries, *
 			return err
 		}
 		if exists {
-			return dto.Conflict("Delete the series occurrences first; bulk series cancellation is not implemented")
+			return dto.Conflict("Delete the series occurrences first; cancelling a series preserves its occurrences")
 		}
 		return nil
 	}

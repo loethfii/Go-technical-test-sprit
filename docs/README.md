@@ -6,7 +6,7 @@ Dokumentasi menggambarkan kode saat ini. Aturan di [AGENTS.md](../AGENTS.md) mew
 | --- | --- |
 | [Architecture](architecture.md) | Struktur folder, startup, tanggung jawab layer |
 | [MCP PostgreSQL/Redis](mcp.md) | Backend env lokal/cloud, TLS, profil client, kontrak prompt ping |
-| [Docker lokal](local-docker.md) | make setup, auto-migration, seed demo dan koneksi lokal |
+| [Docker lokal](local-docker.md) | make up, auto-migration, seed demo dan koneksi lokal |
 | [Setup](setup.md) | Environment, menjalankan aplikasi, Docker, verifikasi |
 | [Data](data.md) | Ent, PostgreSQL, Redis, migrasi |
 | [Meeting room booking](meeting-room-booking.md) | Model data, constraint, dan batas implementasi |

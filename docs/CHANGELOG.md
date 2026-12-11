@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+### 2026-12-11 — Menyelaraskan perintah startup make up
+
+- Menyelaraskan README, panduan setup/Docker/MCP/Postman/authentication/data, indeks dokumentasi, arsitektur, dan ADR startup dengan target `make up` yang tersedia. Memperjelas bahwa startup memilih backend efektif dan fixture demo hanya tersedia pada database lokal hasil seed.
+- Memperbarui AGENTS.md, adapter Copilot/Antigravity dan panduan AI agar memakai perintah yang sama; Claude tetap mengimpor AGENTS.md. Catatan verifikasi lama mempertahankan nama perintah saat dijalankan.
+- Memperbaiki deklarasi .PHONY dari setup menjadi up supaya target startup tetap dijalankan walaupun ada berkas bernama up. Tidak mengubah logika aplikasi, pemilihan backend, migrasi, atau seed.
+- Verifikasi: go test ./... lulus setelah dijalankan dengan izin akses cache build (percobaan sandbox awal gagal karena cache read-only); tiga tes scripts/test_setup_stack.py, dry run make -n up, make docs-check, make docs-check-changes BASE=2cbb826fe152bbe47dec2a8342c2d5393eb919e0 dan git diff --check lulus.
+- Batasan: tes integrasi opt-in tanpa environment uji dilewati. Startup Docker dan koneksi layanan nyata tidak dijalankan dalam pekerjaan ini; perubahan dokumentasi diverifikasi terhadap Makefile dan scripts/setup_stack.py.
+
 ### 2026-12-09 — Cache auth/me di Redis DB 0
 
 - Menambahkan cache-aside JSON response auth/me pada auth:<email-lowercase>, tanpa JWT/password hash, dengan expiry absolut exp JWT. Cache hit tidak memperpanjang TTL; token lebih pendek dapat memperpendek TTL key email bersama. Token expired ditolak sebelum cache dan token valid lain dapat mengisi ulang setelah key expired.

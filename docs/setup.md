@@ -2,7 +2,7 @@
 
 ## Prasyarat
 
-Untuk workflow host: Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache. Workflow make setup memakai Docker/Compose, Make, dan Python 3.11+ untuk konfigurasi client MCP.
+Untuk workflow host: Go 1.26.2 sesuai go.mod, PostgreSQL yang dapat diakses, serta Redis untuk koneksi cache. Workflow make up memakai Docker/Compose, Make, dan Python 3.11+ untuk konfigurasi client MCP.
 Docker dan Docker Compose diperlukan untuk menjalankan container. Python 3 diperlukan untuk pemeriksaan dokumentasi.
 Atlas CLI dan Docker diperlukan untuk workflow pembuatan migrasi yang tersedia di Makefile.
 
@@ -45,10 +45,10 @@ Setelah mengubah env, jalankan `make mcp-up`: hanya MCP yang dibangun/dibuat ula
 ## Docker lokal (rekomendasi untuk demo)
 
 ```sh
-make setup
+make up
 ```
 
-Perintah ini membaca target efektif dari Compose. DB_HOST=postgres menjalankan PostgreSQL lokal → Atlas migration → seed sebelum API; host lain melewati bootstrap lokal sepenuhnya. REDIS_HOST=redis menyalakan Redis lokal bila diperlukan. API/MCP dijalankan dengan --no-deps, lalu profil client disiapkan dan tool ping diuji oleh client diagnostik. Server MCP tidak bergantung pada migration/seed. Gunakan make setup untuk startup cloud; docker compose up seluruh service tetap menyertakan bootstrap lokal.
+Perintah startup yang tersedia adalah `make up`; `make setup` sudah diganti dan tidak digunakan lagi. Perintah ini membaca target efektif dari Compose. DB_HOST=postgres menjalankan PostgreSQL lokal → Atlas migration → seed sebelum API; host lain melewati bootstrap lokal sepenuhnya. REDIS_HOST=redis menyalakan Redis lokal bila diperlukan. API/MCP dijalankan dengan --no-deps, lalu profil client disiapkan dan tool ping diuji oleh client diagnostik. Server MCP tidak bergantung pada migration/seed. Gunakan make up untuk startup cloud; docker compose up seluruh service tetap menyertakan bootstrap lokal.
 API dan MCP mengikuti DB_*/REDIS_* dari .env/environment, termasuk target cloud. Job migrate/seed selalu memakai host postgres lokal, DB_PORT dan kredensial/nama dari DB_* dengan SSL disable; tidak menjalankan migrasi/seed ke DB_HOST cloud. Login/fixture demo hanya tersedia pada backend lokal yang diinisialisasi, bukan otomatis pada cloud.
 Login demo: admin@example.com / Admin123! (ADMIN), user@example.com / User123! (USER).
 Ada satu row contoh pada kelima tabel lainnya. Seed memakai UUID tetap, satu transaksi, dan tidak menimpa data saat rerun.

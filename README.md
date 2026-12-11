@@ -11,7 +11,7 @@ Requirements: Docker Engine, Docker Compose v2+ with `--wait` support, Make, and
 make up
 ```
 
-This runs `docker compose up -d --build --wait` and automatically:
+This reads the effective Compose configuration through `scripts/setup_stack.py`. With the default local backends, it automatically:
 
 1. Starts local PostgreSQL 16 and Redis 7 and waits for their health checks.
 2. Applies the versioned SQL migrations with Atlas to the **local Compose database**.
@@ -20,10 +20,10 @@ This runs `docker compose up -d --build --wait` and automatically:
 5. Generates project MCP profiles, registers missing local endpoints in Codex when its CLI is available, and tests both MCP tools using a separate protocol client.
 
 You do **not** need to run migrations, create an admin, or run `make run` separately for this Docker setup.
-Running `docker compose up --build` directly starts the services and database initialization with attached logs; run `make mcp-config` and `make mcp-ping` separately for client registration and protocol diagnostics. `make setup` includes those steps automatically. Use `make setup` for cloud targets: it skips local migration/seeding when DB_HOST is not postgres and starts API/MCP with --no-deps. A raw docker compose up of all services still includes the local bootstrap and is not the cloud startup workflow.
+Running `docker compose up --build` directly starts the services and database initialization with attached logs; run `make mcp-config` and `make mcp-ping` separately for client registration and protocol diagnostics. `make up` includes those steps automatically. Use `make up` for cloud targets: it skips local migration/seeding when DB_HOST is not postgres and starts API/MCP with --no-deps. A raw docker compose up of all services still includes the local bootstrap and is not the cloud startup workflow.
 Migrations and seed always target the local Compose postgres service using the main DB_* port/credentials/database settings. The API and MCP adapters follow `DB_*`/`REDIS_*` from `.env` or the shell, so they can read cloud backends. Set SSL/TLS as required by your provider; run `make mcp-up` after changes to rebuild/recreate only MCP, without migrations or seeding. See [MCP configuration](docs/mcp.md) for defaults and container networking.
 
-The API is available at **http://localhost:3000/api/v1**. Log in with `POST /api/v1/auth/login`:
+With the default port, the API is available at **http://localhost:3000/api/v1**. For the local seeded database, log in with `POST /api/v1/auth/login`:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -33,7 +33,7 @@ The API is available at **http://localhost:3000/api/v1**. Log in with `POST /api
 These are public **local development demo credentials**. The seeder also creates one room, one recurring series, one booking owned by the demo USER, one history event, and one notification.
 The booking starts tomorrow at 09:00 Asia/Jakarta on first initialization. It is a fixture, not automatic recurrence expansion.
 
-The seeder uses stable IDs and insert-only conflict handling. Repeating `make setup` does not duplicate records, reset passwords, restore soft-deleted fixtures, or overwrite edits. Existing PostgreSQL/Redis data lives in named volumes and survives restarts and `make down`.
+The seeder uses stable IDs and insert-only conflict handling. Repeating `make up` does not duplicate records, reset passwords, restore soft-deleted fixtures, or overwrite edits. Existing PostgreSQL/Redis data lives in named volumes and survives restarts and `make down`.
 If an unrelated account already owns a demo email (or another row owns a demo unique value), seeding fails and rolls back instead of changing that account.
 
 ### Local connection details
@@ -60,11 +60,11 @@ make mcp-config              # Regenerate client connection profiles / register 
 make down                    # Stop services; keep local data
 ```
 
-`migrate` and `seed` exiting with code 0 is expected: they are one-shot jobs. A failure blocks API startup. After editing Go code or migrations, rerun `make setup` to rebuild/reapply pending initialization work.
+`migrate` and `seed` exiting with code 0 is expected: they are one-shot jobs. A failure blocks API startup. After editing Go code or migrations, rerun `make up` to rebuild/reapply pending initialization work.
 
 ## Local MCP connections and the `ping` prompt
 
-`make setup` starts two project MCP adapters built with the official Go MCP SDK. These are project adapters, not the separate official Redis MCP distribution.
+`make up` starts two project MCP adapters built with the official Go MCP SDK. These are project adapters, not the separate official Redis MCP distribution.
 They connect to the DB_*/REDIS_* backends configured in the environment (local or cloud), use Streamable HTTP, and are published on localhost:
 
 - `local_postgres`: `http://127.0.0.1:8081/mcp` — tools `postgres_ping`, `postgres_schema`, `postgres_query`.
@@ -112,7 +112,7 @@ Never commit `.env`. Demo seeding is explicitly enabled only in the Compose seed
 
 ## API and Postman
 
-Import both files into Postman, select the local environment, and use the demo accounts after `make setup` (or your own accounts for an external database):
+Import both files into Postman, select the local environment, and use the demo accounts after `make up` (or your own accounts for an external database):
 
 - [API collection](postman/meeting-room-booking.postman_collection.json)
 - [Local environment](postman/local.postman_environment.json)

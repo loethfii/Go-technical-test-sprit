@@ -2,7 +2,7 @@
 
 ## Setup
 
-Jalankan make setup. Target ini memilih backend sesuai env, melewati migration/seed lokal bila DB_HOST bukan postgres, lalu menyalakan API/MCP. Setelah service siap, make mcp-config menyiapkan profil client dan make mcp-ping menguji kedua tool melalui protokol MCP. MCP PostgreSQL/Redis tidak memiliki dependency bootstrap lokal sehingga tetap dapat dimulai saat migrate lokal gagal.
+Jalankan make up. Target ini memilih backend sesuai env, melewati migration/seed lokal bila DB_HOST bukan postgres, lalu menyalakan API/MCP. Setelah service siap, make mcp-config menyiapkan profil client dan make mcp-ping menguji kedua tool melalui protokol MCP. MCP PostgreSQL/Redis tidak memiliki dependency bootstrap lokal sehingga tetap dapat dimulai saat migrate lokal gagal.
 Python 3.11+ dibutuhkan untuk generator konfigurasi, selain Docker/Compose dan Make.
 
 | Nama server pada client | URL default | Tool |
@@ -42,7 +42,7 @@ Gejala: PostgreSQL lokal healthy tetapi migrate keluar dengan 28P01 (password au
 
 Perbaikan diverifikasi dengan make setup pada target cloud: bootstrap dilewati, kedua MCP healthy dan ping client diagnostik berhasil. Tool PostgreSQL sesi AI belum tersedia saat verifikasi akhir, sedangkan Redis sesi menghasilkan PONG.
 
-Dependency MCP ke bootstrap lokal dihapus. Gunakan `make setup` untuk jalur otomatis (cloud melewati bootstrap) atau `make mcp-up` untuk hanya MCP. Jangan menghapus volume/mengubah akun lokal untuk memperbaiki startup cloud. Jika MCP sudah healthy tetapi tool local_postgres tidak tersedia di sesi AI, hasil client diagnostik tetap dilaporkan terpisah; koneksi tool sesi harus diuji lagi ketika tool tersedia.
+Dependency MCP ke bootstrap lokal dihapus. Gunakan `make up` untuk jalur otomatis (cloud melewati bootstrap) atau `make mcp-up` untuk hanya MCP. Jangan menghapus volume/mengubah akun lokal untuk memperbaiki startup cloud. Jika MCP sudah healthy tetapi tool local_postgres tidak tersedia di sesi AI, hasil client diagnostik tetap dilaporkan terpisah; koneksi tool sesi harus diuji lagi ketika tool tersedia.
 
 ## Tool dan batas akses
 

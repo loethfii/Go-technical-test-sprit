@@ -41,7 +41,7 @@ ent-gen:
 
 # 	go run -mod=mod entgo.io/ent/cmd/ent generate --feature sql/upsert ./ent/schema
 
-.PHONY: setup mcp-up mcp-config mcp-ping down logs local-status local-migration-status run create-admin migration-run migration-status docs-check docs-check-changes
+.PHONY: up mcp-up mcp-config mcp-ping down logs local-status local-migration-status run create-admin migration-run migration-status docs-check docs-check-changes
 
 docs-check:
 	python3 scripts/check_docs.py

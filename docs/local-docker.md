@@ -1,8 +1,8 @@
 # Stack lokal Docker dan seed demo
 
-Jalankan `make setup` untuk menyalakan API/MCP sesuai env. Tanpa env, backend default adalah PostgreSQL/Redis Compose lokal. Diperlukan Docker/Compose, Make dan Python 3.11+.
-`make setup` memakai scripts/setup_stack.py: DB_HOST=postgres menyalakan seed beserta dependency PostgreSQL/migrate terlebih dahulu, sedangkan host lain (termasuk localhost) melewati bootstrap lokal. REDIS_HOST=redis menyalakan Redis lokal. API/MCP kemudian dijalankan dengan --no-deps, profil client dikonfigurasi, dan ping diagnostik dijalankan.
-Gunakan make setup untuk pemilihan lokal/cloud otomatis. docker compose up seluruh service secara langsung tetap memilih bootstrap lokal dan dapat gagal pada volume dengan kredensial lama; jangan pakai perintah tersebut untuk startup cloud. Untuk MCP saja gunakan make mcp-up.
+Jalankan `make up` untuk menyalakan API/MCP sesuai env. Tanpa env, backend default adalah PostgreSQL/Redis Compose lokal. Diperlukan Docker/Compose, Make dan Python 3.11+.
+`make up` memakai scripts/setup_stack.py: DB_HOST=postgres menyalakan seed beserta dependency PostgreSQL/migrate terlebih dahulu, sedangkan host lain (termasuk localhost) melewati bootstrap lokal. REDIS_HOST=redis menyalakan Redis lokal. API/MCP kemudian dijalankan dengan --no-deps, profil client dikonfigurasi, dan ping diagnostik dijalankan.
+Gunakan make up untuk pemilihan lokal/cloud otomatis. docker compose up seluruh service secara langsung tetap memilih bootstrap lokal dan dapat gagal pada volume dengan kredensial lama; jangan pakai perintah tersebut untuk startup cloud. Untuk MCP saja gunakan make mcp-up.
 
 ## Urutan service
 
@@ -32,7 +32,7 @@ Compose membaca .env untuk interpolasi APP_PORT, DB_*, REDIS_* dan JWT_SECRET/JW
 Password DB_PASSWORD untuk bootstrap lokal harus URL-safe untuk URL Atlas. Mengubah POSTGRES_* sesudah volume terinisialisasi tidak otomatis mengganti user/password/database yang sudah ada.
 
 make run, make migration-run dan make migration-status pada host tetap menggunakan DB_* yang sudah ada. Gunakan make local-migration-status untuk memeriksa database Compose.
-Migration/seed otomatis hanya menulis ke lokal; make setup tidak mengubah .env. API dan MCP dapat mengakses target cloud. Fixture demo hanya ada di backend lokal; target cloud harus sudah disiapkan secara terpisah. Redis lokal tetap server tanpa auth/TLS; kredensial/TLS REDIS_* berlaku pada client API/MCP untuk target yang sesuai. Jangan menganggap cloud Redis direplikasi menjadi konfigurasi server lokal. Untuk memperbarui hanya MCP setelah mengubah env, gunakan make mcp-up; dependency migrate/seed tidak dijalankan. Lihat [konfigurasi MCP](mcp.md) untuk fallback, TLS, serta perbedaan localhost host/container.
+Migration/seed otomatis hanya menulis ke lokal; make up tidak mengubah .env. API dan MCP dapat mengakses target cloud. Fixture demo hanya ada di backend lokal; target cloud harus sudah disiapkan secara terpisah. Redis lokal tetap server tanpa auth/TLS; kredensial/TLS REDIS_* berlaku pada client API/MCP untuk target yang sesuai. Jangan menganggap cloud Redis direplikasi menjadi konfigurasi server lokal. Untuk memperbarui hanya MCP setelah mengubah env, gunakan make mcp-up; dependency migrate/seed tidak dijalankan. Lihat [konfigurasi MCP](mcp.md) untuk fallback, TLS, serta perbedaan localhost host/container.
 
 ## Akun dan isi seed
 
@@ -56,7 +56,7 @@ Dua akun dan satu row per tabel lainnya dibuat pada database kosong. Data yang s
 ## Operasional
 
 ```sh
-make setup
+make up
 make local-status
 make local-migration-status
 make mcp-ping
@@ -64,7 +64,7 @@ make logs
 make down
 ```
 
-make down mempertahankan named volume. make setup berikutnya menerapkan migrasi pending/seed hanya bila DB_HOST=postgres; pada target eksternal bootstrap dilewati.
+make down mempertahankan named volume. make up berikutnya menerapkan migrasi pending/seed hanya bila DB_HOST=postgres; pada target eksternal bootstrap dilewati.
 Jika port 3000 dipakai service lain, atur APP_PORT ke port kosong dan sesuaikan base_url Postman.
 Untuk DBeaver gunakan DB_PORT host (default localhost:5432), DB_NAME dan kredensial DB_* pada PostgreSQL lokal, schema public. Database cloud berbeda dari hasil bootstrap lokal. Volume PostgreSQL yang sudah ada tidak otomatis mengubah akun/password/nama database saat DB_* berubah; penyesuaian volume memerlukan tindakan eksplisit, bukan penghapusan data otomatis.
 

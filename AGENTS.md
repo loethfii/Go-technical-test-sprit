@@ -33,7 +33,7 @@ make mcp-ping adalah diagnostik protokol dari client terpisah; lulusnya perintah
 - Stack: Go 1.26.2, Fiber v2, Ent, PostgreSQL melalui pgx, Redis v9, Docker, Atlas.
 - Modul saat ini bernama `user-management-go`; nama ini bukan bukti bahwa fitur user management tersedia.
 - Model data dan CRUD enam tabel meeting room booking, register/login JWT, authorization USER/ADMIN dan Postman sudah ada. Availability, recurring terbatas dan aksi booking/history/notifikasi transaksional sudah tersedia; worker auto-release/complete/pengiriman belum diimplementasikan. Mutasi booking wajib memakai workflow transaksi dan urutan lock PostgreSQL di docs/booking-workflow.md.
-- make setup menyiapkan Compose PostgreSQL/Redis lokal, Atlas migration, seed demo, lalu API. Jangan meneruskan DB_HOST remote ke service bootstrap lokal; seed harus insert-only dan tidak menimpa akun/data yang ada.
+- make up menyiapkan Compose PostgreSQL/Redis lokal, Atlas migration, seed demo, lalu API. Jangan meneruskan DB_HOST remote ke service bootstrap lokal; seed harus insert-only dan tidak menimpa akun/data yang ada.
 - Pertahankan struktur folder dan stack, kecuali pengguna meminta perubahan.
 - Folder bernama domain lama hanya placeholder; jangan menyimpulkan fitur tersedia dari nama folder.
 - Sumber schema adalah `ent/schema`. Jangan mengedit kode hasil generate Ent secara manual.
@@ -73,4 +73,4 @@ Satu pekerjaan selesai hanya setelah kode dan dokumentasinya sesuai:
 
 Konfigurasi Compose memakai key utama APP_PORT/DB_*/REDIS_* dengan fallback bawaan; jangan menambah LOCAL_* kembali. API dan MCP mengikuti target utama, tetapi migration/seed selalu menuju host postgres lokal dengan port/kredensial/nama DB_* utama.
 
-make setup memilih bootstrap hanya jika DB_HOST efektif adalah postgres. Untuk host eksternal/cloud, lewati bootstrap lokal dan jalankan API/MCP dengan --no-deps. MCP tidak boleh bergantung pada seed/migrate lokal. Jangan menjalankan migrasi ke cloud sebagai perbaikan koneksi MCP.
+make up memilih bootstrap hanya jika DB_HOST efektif adalah postgres. Untuk host eksternal/cloud, lewati bootstrap lokal dan jalankan API/MCP dengan --no-deps. MCP tidak boleh bergantung pada seed/migrate lokal. Jangan menjalankan migrasi ke cloud sebagai perbaikan koneksi MCP.

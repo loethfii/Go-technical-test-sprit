@@ -95,11 +95,11 @@ History belum dipaksa append-only; ini pengecualian fase CRUD yang dicatat pada 
 
 ## Bootstrap database lokal Compose
 
-Pada DB_HOST=postgres, make setup menjalankan PostgreSQL lokal → Atlas job migrate → job seed → API. Pada host eksternal/cloud, bootstrap tersebut dilewati; tidak ada migrasi/seed otomatis ke cloud. Job migrate/seed selalu menuju host postgres di jaringan Compose pada DB_PORT (default 5432), dengan DB_USER/DB_PASSWORD/DB_NAME utama dan SSL disable, bukan DB_HOST remote pada .env. API dan MCP memakai target DB_HOST/REDIS_HOST yang dikonfigurasi; fixture lokal tidak otomatis tersedia pada target cloud.
+Pada DB_HOST=postgres, make up menjalankan PostgreSQL lokal → Atlas job migrate → job seed → API. Pada host eksternal/cloud, bootstrap tersebut dilewati; tidak ada migrasi/seed otomatis ke cloud. Job migrate/seed selalu menuju host postgres di jaringan Compose pada DB_PORT (default 5432), dengan DB_USER/DB_PASSWORD/DB_NAME utama dan SSL disable, bukan DB_HOST remote pada .env. API dan MCP memakai target DB_HOST/REDIS_HOST yang dikonfigurasi; fixture lokal tidak otomatis tersedia pada target cloud.
 Job seed menggunakan seeder insert-only di seeds/local.go: dua akun dan satu row pada setiap tabel lain, ditulis dalam satu transaksi, UUID tetap, dan tidak memperbarui fixture lama saat dijalankan ulang.
 Data yang sudah diedit/soft-deleted tidak di-reset. Detail akun/koneksi dan status ada di [Docker lokal](local-docker.md).
 
 ## Inspeksi lewat MCP lokal
 
-make setup menyalakan adapter MCP pada endpoint localhost; backend mengikuti DB_*/REDIS_* dari environment service dan dapat berupa lokal atau cloud. Kredensial, DB_SSLMODE, REDIS_TLS, dan REDIS_DB dipakai saat startup. make mcp-up memperbarui hanya MCP, tanpa migrasi atau seed. PostgreSQL hanya menerima query pada transaksi read-only dengan batas row/deadline. Redis mengekspos ping/scan/get, tanpa mutasi.
+make up menyalakan adapter MCP pada endpoint localhost; backend mengikuti DB_*/REDIS_* dari environment service dan dapat berupa lokal atau cloud. Kredensial, DB_SSLMODE, REDIS_TLS, dan REDIS_DB dipakai saat startup. make mcp-up memperbarui hanya MCP, tanpa migrasi atau seed. PostgreSQL hanya menerima query pada transaksi read-only dengan batas row/deadline. Redis mengekspos ping/scan/get, tanpa mutasi.
 Tidak ada perubahan schema/migrasi untuk fitur MCP. Konfigurasi client dan perbedaan status server versus tools sesi AI ada di [MCP lokal](mcp.md).

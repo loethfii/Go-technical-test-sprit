@@ -10,7 +10,7 @@ Tidak ada password database, JWT nyata, atau kredensial pengguna proyek di file 
 
 ## Persiapan
 
-Untuk demo lokal, jalankan make setup. PostgreSQL/Redis, migrasi, seed dan API sudah dijalankan otomatis.
+Untuk demo lokal, jalankan make up. PostgreSQL/Redis, migrasi, seed dan API sudah dijalankan otomatis.
 Environment import telah diisi akun demo: admin@example.com / Admin123! dan user@example.com / User123!.
 Pakai Login USER untuk melihat fixture booking milik akun demo. Register USER membuat akun uji baru dengan email unik sehingga akun itu tidak memiliki fixture milik demo USER.
 

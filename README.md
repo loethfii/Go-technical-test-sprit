@@ -8,7 +8,7 @@ This phase implements CRUD for all six tables, registration, login, and USER/ADM
 Requirements: Docker Engine, Docker Compose v2+ with `--wait` support, Make, and Python 3.11+ for MCP client configuration.
 
 ```sh
-make setup
+make up
 ```
 
 This runs `docker compose up -d --build --wait` and automatically:
